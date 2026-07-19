@@ -15,6 +15,7 @@ import { OrgModule } from './master-data/org/org.module';
 import { BranchModule } from './master-data/branch/branch.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ClientModule } from './client/client.module';
+import { ContactModule } from './contact/contact.module';
 import { PrismaService } from './shared-kernel/prisma/prisma.service';
 import { HealthController } from './shared-kernel/health/health.controller';
 import { CorrelationIdMiddleware } from './shared-kernel/middleware/correlation-id.middleware';
@@ -41,6 +42,7 @@ import { TelemetryInterceptor } from './shared-kernel/observability/telemetry.in
     BranchModule,
     DashboardModule,
     ClientModule,
+    ContactModule,
   ],
   controllers: [HealthController],
   providers: [
