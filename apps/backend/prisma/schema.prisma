@@ -45,6 +45,8 @@ model Tenant {
   teams                Team[]
   clientAssignments    ClientAssignment[]
   contacts             Contact[]
+  engagements          Engagement[]
+  milestones           Milestone[]
 
   @@map("tenants")
 }
@@ -87,6 +89,9 @@ model User {
   notifications     Notification[]
   activityLogs      ActivityLog[]
   clientAssignments ClientAssignment[]
+  partnerEngagements Engagement[]      @relation("EngagementPartner")
+  managerEngagements Engagement[]      @relation("EngagementManager")
+  leadEngagements    Engagement[]      @relation("EngagementLead")
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -264,6 +269,7 @@ model Client {
   timesheets             Timesheet[]
   assignments            ClientAssignment[]
   contactAssociations    ClientContactAssociation[]
+  engagements            Engagement[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
   filingHistories        FilingHistory[]
@@ -796,4 +802,63 @@ model ClientContactAssociation {
 
   @@unique([clientId, contactId])
   @@map("client_contact_associations")
+}
+
+model Engagement {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  clientId      String    @map("client_id") @db.Uuid
+  code          String    @unique @map("code")
+  name          String    @map("name")
+  type          String    @map("type")
+  financialYear String    @map("financial_year")
+  startDate     DateTime  @map("start_date") @db.Date
+  dueDate       DateTime  @map("due_date") @db.Date
+  completedAt   DateTime? @map("completed_at")
+  status        String    @default("ACTIVE")
+  priority      String    @default("MEDIUM")
+  department    String?   @map("department")
+  assignedTeam  String?   @map("assigned_team")
+  partnerId     String?   @map("partner_id") @db.Uuid
+  managerId     String?   @map("manager_id") @db.Uuid
+  teamLeadId    String?   @map("team_lead_id") @db.Uuid
+  budgetHours   Decimal?  @map("budget_hours") @db.Decimal(10, 2)
+  estimatedCost Decimal?  @map("estimated_cost") @db.Decimal(15, 2)
+  notes         String?
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  createdBy     String?   @map("created_by") @db.Uuid
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at")
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client        Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  partner       User?     @relation("EngagementPartner", fields: [partnerId], references: [id], onDelete: SetNull)
+  manager       User?     @relation("EngagementManager", fields: [managerId], references: [id], onDelete: SetNull)
+  teamLead      User?     @relation("EngagementLead", fields: [teamLeadId], references: [id], onDelete: SetNull)
+  milestones    Milestone[]
+
+  @@map("engagements")
+}
+
+model Milestone {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  engagementId String    @map("engagement_id") @db.Uuid
+  name         String
+  dueDate      DateTime  @map("due_date") @db.Date
+  status       String    @default("PENDING")
+  description  String?
+  dependencyId String?   @map("dependency_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  dependency   Milestone? @relation("MilestoneDependency", fields: [dependencyId], references: [id], onDelete: SetNull)
+  dependents   Milestone[] @relation("MilestoneDependency")
+
+  @@map("milestones")
 }
