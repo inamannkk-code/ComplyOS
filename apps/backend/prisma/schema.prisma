@@ -43,6 +43,7 @@ model Tenant {
   departments          Department[]
   designations         Designation[]
   teams                Team[]
+  clientAssignments    ClientAssignment[]
 
   @@map("tenants")
 }
@@ -84,6 +85,7 @@ model User {
   invoicesUpdated   Invoice[]          @relation("InvoiceUpdater")
   notifications     Notification[]
   activityLogs      ActivityLog[]
+  clientAssignments ClientAssignment[]
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -259,6 +261,7 @@ model Client {
   documents              Document[]
   jobs                   Job[]
   timesheets             Timesheet[]
+  assignments            ClientAssignment[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
   filingHistories        FilingHistory[]
@@ -732,4 +735,20 @@ model DashboardLayout {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("dashboard_layouts")
+}
+
+model ClientAssignment {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  clientId     String   @map("client_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  roleInClient String   @map("role_in_client")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, userId, roleInClient])
+  @@map("client_assignments")
 }
