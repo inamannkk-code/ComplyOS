@@ -18,7 +18,7 @@ export class StorageService {
     }
   }
 
-  async upload(key: string, fileBuffer: Buffer, mimeType: string): Promise<string> {
+  async upload(key: string, fileBuffer: Buffer, _mimeType: string): Promise<string> {
     if (this.useLocal) {
       const filePath = path.join(this.localDir, key);
       const dirPath = path.dirname(filePath);

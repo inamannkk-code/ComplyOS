@@ -12,10 +12,10 @@ export class NotificationService {
   async sendEmail(to: string, subject: string, body: string): Promise<void> {
     const apiKey = this.configService.get('SENDGRID_API_KEY');
     if (!apiKey) {
-      console.log(`[Email Mock] To: ${to}, Subject: ${subject}`);
+      console.log(`[Email Mock] To: ${to}, Subject: ${subject}, Body: ${body}`);
       return;
     }
-    console.log(`[Email Sent] To: ${to}, Subject: ${subject}`);
+    console.log(`[Email Sent] To: ${to}, Subject: ${subject}, Body: ${body}`);
   }
 
   async sendSms(to: string, message: string): Promise<void> {

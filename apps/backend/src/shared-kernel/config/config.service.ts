@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService as NestConfigService } from '@nestjs/config';
 import { configSchema, ConfigSchemaType } from './config.schema';
 
 @Injectable()
 export class ConfigService {
   private readonly envConfig: ConfigSchemaType;
 
-  constructor(private readonly nestConfigService: NestConfigService) {
+  constructor() {
     const parsed = configSchema.safeParse(process.env);
     if (!parsed.success) {
       console.error('❌ Invalid environment configuration:', parsed.error.format());

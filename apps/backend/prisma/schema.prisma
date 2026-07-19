@@ -12,6 +12,9 @@ model Tenant {
   name      String
   subdomain String   @unique
   status    String   @default("ACTIVE")
+  cin       String?
+  pan       String?
+  gstin     String?
   version   Int      @default(1)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
@@ -36,6 +39,10 @@ model Tenant {
   notifications        Notification[]
   webhookEndpoints     WebhookEndpoint[]
   activityLogs         ActivityLog[]
+  branches             Branch[]
+  departments          Department[]
+  designations         Designation[]
+  teams                Team[]
 
   @@map("tenants")
 }
@@ -59,6 +66,7 @@ model User {
 
   tenant            Tenant?            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   employee          Employee?
+  dashboardLayout   DashboardLayout?
   sessions          UserSession[]
   refreshTokens     RefreshToken[]
   userRoles         UserRole[]
@@ -99,9 +107,11 @@ model Employee {
   updatedBy          String?   @map("updated_by") @db.Uuid
   deletedAt          DateTime? @map("deleted_at")
   deletedBy          String?   @map("deleted_by") @db.Uuid
+  branchId           String?   @map("branch_id") @db.Uuid
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
 
   @@unique([tenantId, employeeCode])
   @@map("employees")
@@ -227,6 +237,7 @@ model Client {
   businessType   String    @map("business_type")
   pan            String?   @unique
   tan            String?   @unique
+  gstin          String?   @unique
   cin            String?   @unique
   billingAddress String    @map("billing_address")
   stateCode      String    @map("state_code")
@@ -646,4 +657,79 @@ model ActivityLog {
   @@index([tenantId, entityType, entityId])
   @@index([createdAt])
   @@map("activity_logs")
+}
+
+model Branch {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  code      String
+  address   String
+  phone     String?
+  email     String?
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employees Employee[]
+
+  @@unique([tenantId, code])
+  @@map("branches")
+}
+
+model Department {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  code      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  teams     Team[]
+
+  @@unique([tenantId, code])
+  @@map("departments")
+}
+
+model Designation {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  title     String
+  code      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@map("designations")
+}
+
+model Team {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  name         String
+  departmentId String     @map("department_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, departmentId, name])
+  @@map("teams")
+}
+
+model DashboardLayout {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  layout    Json     @map("layout")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("dashboard_layouts")
 }
