@@ -788,6 +788,7 @@ model ClientContactAssociation {
   isBilling             Boolean  @default(false) @map("is_billing")
   isCompliance          Boolean  @default(false) @map("is_compliance")
   isAuthorizedSignatory Boolean  @default(false) @map("is_authorized_signatory")
+  isEscalation          Boolean  @default(false) @map("is_escalation")
   createdAt             DateTime @default(now()) @map("created_at")
 
   client                Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
