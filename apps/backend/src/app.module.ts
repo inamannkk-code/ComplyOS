@@ -1,0 +1,55 @@
+import { Module, NestModule, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
+import { ConfigModule } from './shared-kernel/config/config.module';
+import { TerminusModule } from '@nestjs/terminus';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
+import { RedisModule } from './shared-kernel/cache/redis.module';
+import { QueueModule } from './shared-kernel/queue/queue.module';
+import { AuditModule } from './shared-kernel/audit/audit.module';
+import { NotificationModule } from './shared-kernel/notification/notification.module';
+import { WebsocketModule } from './shared-kernel/websocket/websocket.module';
+import { StorageModule } from './shared-kernel/storage/storage.module';
+import { RateLimitingModule } from './shared-kernel/rate-limiting/rate-limiting.module';
+import { ObservabilityModule } from './shared-kernel/observability/observability.module';
+import { PrismaService } from './shared-kernel/prisma/prisma.service';
+import { HealthController } from './shared-kernel/health/health.controller';
+import { CorrelationIdMiddleware } from './shared-kernel/middleware/correlation-id.middleware';
+import { WinstonLogger } from './shared-kernel/logging/winston-logger';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { HttpExceptionFilter } from './shared-kernel/exceptions/http-exception.filter';
+import { TelemetryInterceptor } from './shared-kernel/observability/telemetry.interceptor';
+
+@Module({
+  imports: [
+    ConfigModule,
+    TerminusModule,
+    EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
+    RedisModule,
+    QueueModule,
+    AuditModule,
+    NotificationModule,
+    WebsocketModule,
+    StorageModule,
+    RateLimitingModule,
+    ObservabilityModule,
+  ],
+  controllers: [HealthController],
+  providers: [
+    PrismaService,
+    WinstonLogger,
+    {
+      provide: APP_FILTER,
+      useClass: HttpExceptionFilter,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TelemetryInterceptor,
+    },
+  ],
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(CorrelationIdMiddleware).forRoutes({ path: '*', method: RequestMethod.ALL });
+  }
+}
