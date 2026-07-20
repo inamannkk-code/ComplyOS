@@ -366,6 +366,196 @@ async function main() {
     }
   }
 
+  // Seed actual clients (model Client)
+  console.log('Seeding client organizations...');
+  const clients = [
+    {
+      name: 'Craact Tech Solutions LLP',
+      pan: 'AAAFC1234D',
+      tan: 'MUMC12345D',
+      gstin: '27AAAFC1234D1Z2',
+      cin: 'U72900MH2026PTC398282',
+      billingAddress: 'B-Block Suite 402, Powai, Mumbai',
+      stateCode: '27',
+      businessType: 'LLP',
+    },
+    {
+      name: 'Acme Corp India Private Limited',
+      pan: 'AAACA5678F',
+      tan: 'DELA98765A',
+      gstin: '07AAACA5678F1Z9',
+      cin: 'U74999DL2026PTC398990',
+      billingAddress: 'Connaught Place, Central Delhi',
+      stateCode: '07',
+      businessType: 'PRIVATE_LIMITED',
+    },
+  ];
+
+  const seededClients = [];
+  for (const c of clients) {
+    const client = await prisma.client.upsert({
+      where: { pan: c.pan },
+      update: {
+        legalName: c.name,
+        gstin: c.gstin,
+        billingAddress: c.billingAddress,
+      },
+      create: {
+        tenantId: abcTenant.id,
+        legalName: c.name,
+        tradeName: c.name,
+        businessType: c.businessType,
+        pan: c.pan,
+        tan: c.tan,
+        gstin: c.gstin,
+        cin: c.cin,
+        billingAddress: c.billingAddress,
+        stateCode: c.stateCode,
+      },
+    });
+    seededClients.push(client);
+  }
+
+  // Seed Statutory Master compliance forms
+  console.log('Seeding statutory masters...');
+  const statutoryMasters = [
+    { code: 'GST-R1', name: 'GST Outward Returns', actName: 'GST', formName: 'GSTR-1' },
+    { code: 'GST-R3B', name: 'GST Summary Returns', actName: 'GST', formName: 'GSTR-3B' },
+    {
+      code: 'INC-T6',
+      name: 'Income Tax Assessment Return',
+      actName: 'Income Tax',
+      formName: 'ITR-6',
+    },
+    { code: 'ROC-F11', name: 'ROC Annual Return LLP', actName: 'ROC', formName: 'Form 11' },
+  ];
+
+  const seededMasters: Record<string, any> = {};
+  for (const m of statutoryMasters) {
+    const master = await prisma.statutoryMaster.upsert({
+      where: { code: m.code },
+      update: { name: m.name },
+      create: m,
+    });
+    seededMasters[m.code] = master;
+  }
+
+  // Seed Compliance Rules
+  console.log('Seeding compliance rules...');
+  const ruleConfigs = [
+    { statutoryCode: 'GST-R1', frequency: 'MONTHLY', dueDayOffset: 11, graceDays: 2 },
+    { statutoryCode: 'GST-R3B', frequency: 'MONTHLY', dueDayOffset: 20, graceDays: 3 },
+    { statutoryCode: 'INC-T6', frequency: 'ANNUALLY', dueDayOffset: 30, graceDays: 7 },
+    { statutoryCode: 'ROC-F11', frequency: 'ANNUALLY', dueDayOffset: 30, graceDays: 5 },
+  ];
+
+  const seededRules: Record<string, any> = {};
+  for (const config of ruleConfigs) {
+    const master = seededMasters[config.statutoryCode];
+    const rule = await prisma.complianceRule.create({
+      data: {
+        tenantId: abcTenant.id,
+        statutoryMasterId: master.id,
+        frequency: config.frequency,
+        dueDayOffset: config.dueDayOffset,
+        graceDays: config.graceDays,
+      },
+    });
+    seededRules[config.statutoryCode] = rule;
+  }
+
+  // Seed Filing Period
+  console.log('Seeding filing periods...');
+  const filingPeriod = await prisma.filingPeriod.upsert({
+    where: {
+      tenantId_name: {
+        tenantId: abcTenant.id,
+        name: 'July 2026',
+      },
+    },
+    update: {},
+    create: {
+      tenantId: abcTenant.id,
+      name: 'July 2026',
+      startDate: new Date('2026-07-01'),
+      endDate: new Date('2026-07-31'),
+    },
+  });
+
+  // Seed Client Compliance Maps
+  console.log('Seeding client compliance maps...');
+  for (const client of seededClients) {
+    for (const masterCode of ['GST-R1', 'GST-R3B']) {
+      const master = seededMasters[masterCode];
+      const rule = seededRules[masterCode];
+
+      await prisma.clientComplianceMap.upsert({
+        where: {
+          tenantId_clientId_statutoryMasterId: {
+            tenantId: abcTenant.id,
+            clientId: client.id,
+            statutoryMasterId: master.id,
+          },
+        },
+        update: {},
+        create: {
+          tenantId: abcTenant.id,
+          clientId: client.id,
+          statutoryMasterId: master.id,
+          complianceRuleId: rule.id,
+          isActive: true,
+        },
+      });
+    }
+  }
+
+  // Seed Compliance Tasks (to appear on Kanban and Calendars instantly)
+  console.log('Seeding active compliance tasks...');
+  const tasks = [
+    {
+      clientName: 'Craact Tech Solutions LLP',
+      masterCode: 'GST-R1',
+      dueDate: new Date('2026-08-11'),
+      status: 'DOCUMENT_AWAITING',
+    },
+    {
+      clientName: 'Craact Tech Solutions LLP',
+      masterCode: 'GST-R3B',
+      dueDate: new Date('2026-08-20'),
+      status: 'PROCESSING',
+    },
+    {
+      clientName: 'Acme Corp India Private Limited',
+      masterCode: 'GST-R1',
+      dueDate: new Date('2026-08-11'),
+      status: 'REVIEW_READY',
+    },
+    {
+      clientName: 'Acme Corp India Private Limited',
+      masterCode: 'GST-R3B',
+      dueDate: new Date('2026-08-20'),
+      status: 'SIGN_READY',
+    },
+  ];
+
+  for (const t of tasks) {
+    const client = seededClients.find((sc) => sc.legalName === t.clientName);
+    const master = seededMasters[t.masterCode];
+    if (client && master) {
+      await prisma.complianceTask.create({
+        data: {
+          tenantId: abcTenant.id,
+          clientId: client.id,
+          statutoryMasterId: master.id,
+          filingPeriodId: filingPeriod.id,
+          formName: master.formName,
+          dueDate: t.dueDate,
+          status: t.status,
+        },
+      });
+    }
+  }
+
   console.log('Seeding complete. Registered and verified all user roles.');
 }
 

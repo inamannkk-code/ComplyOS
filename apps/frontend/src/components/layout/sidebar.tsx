@@ -55,6 +55,7 @@ const getMenuForRole = (role: string | null) => {
           title: 'Operations',
           items: [
             { name: 'Compliance', path: '/admin/dashboard?tab=compliance', icon: '📋' },
+            { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
             { name: 'Tasks', path: '/admin/dashboard?tab=tasks', icon: '⚡' },
             { name: 'Documents', path: '/admin/dashboard?tab=documents', icon: '📁' },
             { name: 'Reports', path: '/admin/dashboard?tab=reports', icon: '📊' },
@@ -84,6 +85,7 @@ const getMenuForRole = (role: string | null) => {
           title: 'Information',
           items: [
             { name: 'Compliance', path: '/partner/dashboard?tab=compliance', icon: '📋' },
+            { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
             { name: 'Documents', path: '/partner/dashboard?tab=documents', icon: '📁' },
             { name: 'Reports', path: '/partner/dashboard?tab=reports', icon: '📊' },
           ],
@@ -97,6 +99,7 @@ const getMenuForRole = (role: string | null) => {
           items: [
             { name: 'Dashboard', path: '/manager/dashboard', icon: '🏠' },
             { name: 'My Team', path: '/manager/dashboard?tab=team', icon: '👥' },
+            { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
             { name: 'Tasks', path: '/manager/dashboard?tab=tasks', icon: '⚡' },
           ],
         },
@@ -116,6 +119,7 @@ const getMenuForRole = (role: string | null) => {
           items: [
             { name: 'Dashboard', path: '/staff/dashboard', icon: '🏠' },
             { name: 'My Tasks', path: '/staff/dashboard?tab=tasks', icon: '⚡' },
+            { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
             { name: 'My Clients', path: '/staff/dashboard?tab=clients', icon: '💼' },
           ],
         },

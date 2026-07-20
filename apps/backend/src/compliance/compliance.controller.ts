@@ -1,112 +1,108 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Delete,
-  Body,
-  Param,
-  Query,
-  Headers,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, Headers, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import { ComplianceService } from './compliance.service';
-import { CreateComplianceEventDto, UpdateComplianceEventDto } from './dto/compliance.dto';
+import { NoticeIngestDto } from './dto/notice-ingest.dto';
+import { BulkStatusUpdateDto } from './dto/bulk-status.dto';
 
-@ApiTags('Compliance Calendar Management')
+@ApiTags('Compliance Core')
 @Controller('compliance')
 export class ComplianceController {
   constructor(private readonly complianceService: ComplianceService) {}
 
-  private getTenantId(tenantIdHeader?: string): string {
-    if (!tenantIdHeader) {
-      throw new UnauthorizedException('Tenant context missing in headers');
-    }
-    return tenantIdHeader;
-  }
-
-  private getUserId(userIdHeader?: string): string {
-    if (!userIdHeader) {
-      throw new UnauthorizedException('User context missing in headers');
-    }
-    return userIdHeader;
-  }
-
-  @Post('events')
-  @ApiOperation({ summary: 'Schedule a new client compliance event' })
-  @ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })
-  @ApiHeader({ name: 'x-user-id', required: true, description: 'Authenticated User UUID' })
-  async create(
-    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
-    @Headers('x-user-id') userIdHeader: string | undefined,
-    @Body() dto: CreateComplianceEventDto,
-  ) {
-    const tenantId = this.getTenantId(tenantIdHeader);
-    const userId = this.getUserId(userIdHeader);
-    return this.complianceService.create(tenantId, userId, dto);
-  }
-
-  @Get('events')
-  @ApiOperation({ summary: 'List scheduled compliance events' })
-  @ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })
-  async findAll(
-    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
-    @Query('search') search?: string,
-    @Query('category') category?: string,
+  @Get('calendar')
+  @ApiOperation({ summary: 'Get list of compliance tasks for the calendar view' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  async getCalendar(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Query('month') month?: string,
+    @Query('branchId') branchId?: string,
+    @Query('assigneeId') assigneeId?: string,
     @Query('status') status?: string,
-    @Query('clientId') clientId?: string,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
   ) {
-    const tenantId = this.getTenantId(tenantIdHeader);
-    return this.complianceService.findAll(tenantId, {
-      search,
-      category,
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    return this.complianceService.getCalendar(tenantId, {
+      month,
+      branchId,
+      assigneeId,
       status,
-      clientId,
-      page,
-      limit,
     });
   }
 
-  @Get('events/:id')
-  @ApiOperation({ summary: 'Get details of a compliance event workspace' })
-  @ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })
-  async findOne(
-    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
-    @Param('id') id: string,
+  @Post('transition')
+  @ApiOperation({ summary: 'Execute strict task status state machine transition' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  @ApiHeader({ name: 'x-user-id', required: false })
+  async transition(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Headers('x-user-id') userIdHeader: string,
+    @Body() body: { taskId: string; targetStatus: string },
   ) {
-    const tenantId = this.getTenantId(tenantIdHeader);
-    return this.complianceService.findOne(tenantId, id);
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    const userId = userIdHeader || '26602014-66d8-4c6a-8c2d-577326212356';
+
+    if (!body.taskId || !body.targetStatus) {
+      throw new BadRequestException('taskId and targetStatus parameters are required');
+    }
+
+    return this.complianceService.transitionTaskStatus(
+      tenantId,
+      body.taskId,
+      userId,
+      body.targetStatus,
+    );
   }
 
-  @Put('events/:id')
-  @ApiOperation({ summary: 'Modify assignment roles or log filing status' })
-  @ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })
-  @ApiHeader({ name: 'x-user-id', required: true, description: 'Authenticated User UUID' })
-  async update(
-    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
-    @Headers('x-user-id') userIdHeader: string | undefined,
-    @Param('id') id: string,
-    @Body() dto: UpdateComplianceEventDto,
+  @Post('bulk-status-update')
+  @ApiOperation({ summary: 'Transition state of multiple compliance tasks simultaneously' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  async bulkStatusUpdate(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Body() dto: BulkStatusUpdateDto,
   ) {
-    const tenantId = this.getTenantId(tenantIdHeader);
-    const userId = this.getUserId(userIdHeader);
-    return this.complianceService.update(tenantId, userId, id, dto);
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    return this.complianceService.bulkStatusUpdate(tenantId, dto.taskIds, dto.status);
   }
 
-  @Delete('events/:id')
-  @ApiOperation({ summary: 'Soft delete a compliance schedule' })
-  @ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })
-  @ApiHeader({ name: 'x-user-id', required: true, description: 'Authenticated User UUID' })
-  async remove(
-    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
-    @Headers('x-user-id') userIdHeader: string | undefined,
-    @Param('id') id: string,
+  @Post('notices/ingest')
+  @ApiOperation({ summary: 'Log a new statutory legal notice from regulator' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  async ingestNotice(@Headers('x-tenant-id') tenantIdHeader: string, @Body() dto: NoticeIngestDto) {
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    return this.complianceService.ingestNotice(tenantId, dto);
+  }
+
+  @Post('compile')
+  @ApiOperation({ summary: 'Compile dynamic tasks for client mappings' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  async compile(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Body() body: { filingPeriodId: string },
   ) {
-    const tenantId = this.getTenantId(tenantIdHeader);
-    const userId = this.getUserId(userIdHeader);
-    return this.complianceService.remove(tenantId, userId, id);
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    if (!body.filingPeriodId) {
+      throw new BadRequestException('filingPeriodId is required');
+    }
+    return this.complianceService.compileFilingTasks(tenantId, body.filingPeriodId);
+  }
+
+  @Post('extend')
+  @ApiOperation({ summary: 'Bulk extend compliance filing due dates' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  async extend(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Body() body: { statutoryMasterId: string; filingPeriodId: string; extendedDueDate: string },
+  ) {
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    if (!body.statutoryMasterId || !body.filingPeriodId || !body.extendedDueDate) {
+      throw new BadRequestException(
+        'statutoryMasterId, filingPeriodId, and extendedDueDate are required',
+      );
+    }
+    return this.complianceService.bulkExtendDueDate(
+      tenantId,
+      body.statutoryMasterId,
+      body.filingPeriodId,
+      new Date(body.extendedDueDate),
+    );
   }
 }

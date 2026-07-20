@@ -96,6 +96,13 @@ model Tenant {
   biDashboards         BiDashboard[]
   biWidgets            BiWidget[]
   biScheduledReports   BiScheduledReport[]
+  complianceRules      ComplianceRule[]
+  clientComplianceMaps ClientComplianceMap[]
+  filingPeriods        FilingPeriod[]
+  complianceTasks      ComplianceTask[]
+  statutoryNotices     StatutoryNotice[]
+  workflowAuditTrails  WorkflowAuditTrail[]
+  assignmentMatrices   TaskAssignmentMatrix[]
 
   @@map("tenants")
 }
@@ -159,6 +166,8 @@ model User {
   approvedTdsReturns  TdsReturn[]        @relation("TdsReturnApprover")
   reviewedRocForms    RocFormFiling[]    @relation("RocFormReviewer")
   approvedRocForms    RocFormFiling[]    @relation("RocFormApprover")
+  workflowAuditTrails WorkflowAuditTrail[]
+  assignmentMatrices  TaskAssignmentMatrix[]
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -352,6 +361,9 @@ model Client {
   creditNotes            CreditNote[]
   debitNotes             DebitNote[]
   conversations          MessageConversation[]
+  complianceMaps         ClientComplianceMap[]
+  complianceTasks        ComplianceTask[]
+  statutoryNotices       StatutoryNotice[]
 
   @@index([tenantId, clientGroupId])
   @@index([deletedAt])
@@ -829,8 +841,9 @@ model Branch {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
-  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  employees Employee[]
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employees          Employee[]
+  assignmentMatrices TaskAssignmentMatrix[]
 
   @@unique([tenantId, code])
   @@map("branches")
@@ -2070,4 +2083,157 @@ model BiScheduledReport {
   report           BiReport  @relation(fields: [reportId], references: [id], onDelete: Cascade)
 
   @@map("bi_scheduled_reports")
+}
+
+model StatutoryMaster {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String   @unique
+  name        String
+  actName     String   @map("act_name") // e.g. "GST", "Income Tax", "ROC"
+  formName    String   @map("form_name") // e.g. "GSTR-1", "GSTR-3B"
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  rules       ComplianceRule[]
+  clientMaps  ClientComplianceMap[]
+  tasks       ComplianceTask[]
+
+  @@map("statutory_masters")
+}
+
+model ComplianceRule {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  statutoryMasterId String   @map("statutory_master_id") @db.Uuid
+  frequency         String   // "MONTHLY", "QUARTERLY", "ANNUALLY"
+  dueDayOffset      Int      @map("due_day_offset") // e.g. 11 for "11th of next month"
+  graceDays         Int      @default(0) @map("grace_days")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  statutoryMaster   StatutoryMaster @relation(fields: [statutoryMasterId], references: [id], onDelete: Cascade)
+  clientMaps        ClientComplianceMap[]
+
+  @@index([tenantId, statutoryMasterId])
+  @@map("compliance_rules")
+}
+
+model ClientComplianceMap {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  clientId          String   @map("client_id") @db.Uuid
+  statutoryMasterId String   @map("statutory_master_id") @db.Uuid
+  complianceRuleId  String   @map("compliance_rule_id") @db.Uuid
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client            Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  statutoryMaster   StatutoryMaster @relation(fields: [statutoryMasterId], references: [id], onDelete: Cascade)
+  complianceRule    ComplianceRule  @relation(fields: [complianceRuleId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, clientId, statutoryMasterId])
+  @@index([tenantId, clientId])
+  @@map("client_compliance_maps")
+}
+
+model FilingPeriod {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String   // e.g. "July 2026", "Q2 2026-27"
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tasks     ComplianceTask[]
+
+  @@unique([tenantId, name])
+  @@map("filing_periods")
+}
+
+model ComplianceTask {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String               @map("tenant_id") @db.Uuid
+  clientId             String               @map("client_id") @db.Uuid
+  statutoryMasterId    String               @map("statutory_master_id") @db.Uuid
+  filingPeriodId       String               @map("filing_period_id") @db.Uuid
+  formName             String               @map("form_name") // e.g. "GSTR-1"
+  dueDate              DateTime             @map("due_date") @db.Date
+  extendedDueDate      DateTime?            @map("extended_due_date") @db.Date
+  status               String               @default("PENDING") // PENDING, DOCUMENT_AWAITING, PROCESSING, REVIEW_READY, SIGN_READY, FILED, DELAYED
+  challanAmount        Decimal?             @map("challan_amount") @db.Decimal(12, 2)
+  acknowledgmentNumber String?              @map("acknowledgment_number")
+  filedAt              DateTime?            @map("filed_at")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @default(now()) @updatedAt @map("updated_at")
+  auditTrails          WorkflowAuditTrail[]
+
+  tenant               Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client               Client               @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  statutoryMaster      StatutoryMaster      @relation(fields: [statutoryMasterId], references: [id], onDelete: Cascade)
+  filingPeriod         FilingPeriod         @relation(fields: [filingPeriodId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, clientId])
+  @@index([tenantId, status])
+  @@index([tenantId, dueDate])
+  @@map("compliance_tasks")
+}
+
+model WorkflowAuditTrail {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  complianceTaskId String   @map("compliance_task_id") @db.Uuid
+  fromStatus       String   @map("from_status")
+  toStatus         String   @map("to_status")
+  changedByUserId  String   @map("changed_by_user_id") @db.Uuid
+  timestamp        DateTime @default(now())
+
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  complianceTask   ComplianceTask @relation(fields: [complianceTaskId], references: [id], onDelete: Cascade)
+  changedByUser    User           @relation(fields: [changedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([complianceTaskId])
+  @@map("workflow_audit_trails")
+}
+
+model TaskAssignmentMatrix {
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String  @map("tenant_id") @db.Uuid
+  userId            String  @map("user_id") @db.Uuid
+  statutoryMasterId String  @map("statutory_master_id") @db.Uuid
+  branchId          String? @map("branch_id") @db.Uuid
+  departmentId      String? @map("department_id") @db.Uuid
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, userId])
+  @@map("task_assignment_matrices")
+}
+
+model StatutoryNotice {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  clientId        String   @map("client_id") @db.Uuid
+  noticeNumber    String   @map("notice_number")
+  issuedDate      DateTime @map("issued_date") @db.Date
+  responseDueDate DateTime @map("response_due_date") @db.Date
+  severity        String   @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  status          String   @default("PENDING") // PENDING, RESPONDED, RESOLVED, APPEALED
+  description     String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, noticeNumber])
+  @@index([tenantId, clientId])
+  @@map("statutory_notices")
 }

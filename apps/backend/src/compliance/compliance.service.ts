@@ -1,197 +1,275 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../shared-kernel/prisma/prisma.service';
-import { CreateComplianceEventDto, UpdateComplianceEventDto } from './dto/compliance.dto';
+import { NoticeIngestDto } from './dto/notice-ingest.dto';
+
+const VALID_TRANSITIONS: Record<string, string[]> = {
+  PENDING: ['DOCUMENT_AWAITING', 'PROCESSING', 'DELAYED'],
+  DOCUMENT_AWAITING: ['PROCESSING', 'DELAYED'],
+  PROCESSING: ['REVIEW_READY', 'DELAYED'],
+  REVIEW_READY: ['SIGN_READY'],
+  SIGN_READY: ['FILED'],
+  DELAYED: ['DOCUMENT_AWAITING', 'PROCESSING'],
+};
 
 @Injectable()
 export class ComplianceService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(tenantId: string, userId: string, dto: CreateComplianceEventDto) {
-    const client = await this.prisma.client.findFirst({
-      where: { id: dto.clientId, tenantId, deletedAt: null },
+  async transitionTaskStatus(
+    tenantId: string,
+    taskId: string,
+    currentUserId: string,
+    targetStatus: string,
+  ) {
+    const task = await this.prisma.complianceTask.findFirst({
+      where: { id: taskId, tenantId },
     });
-    if (!client) {
-      throw new NotFoundException(`Client account with ID ${dto.clientId} not found`);
+
+    if (!task) {
+      throw new NotFoundException('Compliance task not found');
     }
 
-    if (dto.engagementId) {
-      const engagement = await this.prisma.engagement.findFirst({
-        where: { id: dto.engagementId, tenantId, deletedAt: null },
-      });
-      if (!engagement) {
-        throw new NotFoundException(`Engagement with ID ${dto.engagementId} not found`);
-      }
-    }
+    const currentStatus = task.status;
 
-    const due = new Date(dto.dueDate);
-    const existing = await this.prisma.complianceEvent.findFirst({
-      where: {
-        tenantId,
-        clientId: dto.clientId,
-        category: dto.category,
-        financialYear: dto.financialYear,
-        name: dto.name,
-        dueDate: due,
-        deletedAt: null,
-      },
-    });
-    if (existing) {
-      throw new ConflictException(
-        `A compliance schedule for GSTR/Tax category ${dto.category} on ${dto.dueDate} already exists for this client`,
+    // Strict validation check of status transition rules
+    const allowed = VALID_TRANSITIONS[currentStatus] || [];
+    if (!allowed.includes(targetStatus) && currentStatus !== targetStatus) {
+      throw new BadRequestException(
+        `Invalid status transition from ${currentStatus} to ${targetStatus}`,
       );
     }
 
-    return this.prisma.complianceEvent.create({
+    // Execute state transition update and audit logging safely in a transaction
+    return this.prisma.$transaction(async (tx) => {
+      const updatedTask = await tx.complianceTask.update({
+        where: { id: taskId },
+        data: {
+          status: targetStatus,
+          filedAt: targetStatus === 'FILED' ? new Date() : null,
+        },
+      });
+
+      await tx.workflowAuditTrail.create({
+        data: {
+          tenantId,
+          complianceTaskId: taskId,
+          fromStatus: currentStatus,
+          toStatus: targetStatus,
+          changedByUserId: currentUserId,
+        },
+      });
+
+      return updatedTask;
+    });
+  }
+
+  async compileFilingTasks(tenantId: string, filingPeriodId: string) {
+    const period = await this.prisma.filingPeriod.findFirst({
+      where: { id: filingPeriodId, tenantId },
+    });
+
+    if (!period) {
+      throw new NotFoundException('Filing period not found');
+    }
+
+    // Get all active compliance mapping configurations for this tenant
+    const activeMaps = await this.prisma.clientComplianceMap.findMany({
+      where: { tenantId, isActive: true },
+      include: {
+        complianceRule: true,
+        statutoryMaster: true,
+      },
+    });
+
+    const instantiatedTasks = [];
+
+    for (const mapping of activeMaps) {
+      const rule = mapping.complianceRule;
+      const master = mapping.statutoryMaster;
+
+      // Calculate dynamic due date: e.g., Offset dueDayOfMonth in the following month
+      const dueDate = new Date(period.endDate);
+      dueDate.setMonth(dueDate.getMonth() + 1);
+      dueDate.setDate(rule.dueDayOffset);
+
+      // Perform idempotent upsert based on matching client, master, and target period
+      const existingTask = await this.prisma.complianceTask.findFirst({
+        where: {
+          tenantId,
+          clientId: mapping.clientId,
+          statutoryMasterId: mapping.statutoryMasterId,
+          filingPeriodId,
+        },
+      });
+
+      if (!existingTask) {
+        const newTask = await this.prisma.complianceTask.create({
+          data: {
+            tenantId,
+            clientId: mapping.clientId,
+            statutoryMasterId: mapping.statutoryMasterId,
+            filingPeriodId,
+            formName: master.formName,
+            dueDate,
+            status: 'PENDING',
+          },
+        });
+        instantiatedTasks.push(newTask);
+      }
+    }
+
+    return {
+      message: `Filing cycle tasks compilation completed successfully.`,
+      instantiatedCount: instantiatedTasks.length,
+    };
+  }
+
+  async bulkExtendDueDate(
+    tenantId: string,
+    statutoryMasterId: string,
+    filingPeriodId: string,
+    extendedDueDate: Date,
+  ) {
+    // Perform bulk transactional update across matching tasks
+    const updateResult = await this.prisma.complianceTask.updateMany({
+      where: {
+        tenantId,
+        statutoryMasterId,
+        filingPeriodId,
+        status: { not: 'FILED' },
+      },
+      data: {
+        extendedDueDate,
+      },
+    });
+
+    return {
+      message: `Successfully extended filing deadlines.`,
+      count: updateResult.count,
+    };
+  }
+
+  async getCalendar(
+    tenantId: string,
+    filters: {
+      month?: string; // YYYY-MM
+      branchId?: string;
+      assigneeId?: string;
+      status?: string;
+    },
+  ) {
+    const whereClause: any = { tenantId };
+
+    if (filters.status) {
+      whereClause.status = filters.status;
+    }
+
+    if (filters.month) {
+      // Parse calendar month bounds
+      const startOfMonth = new Date(`${filters.month}-01T00:00:00Z`);
+      const endOfMonth = new Date(startOfMonth);
+      endOfMonth.setMonth(endOfMonth.getMonth() + 1);
+
+      whereClause.dueDate = {
+        gte: startOfMonth,
+        lt: endOfMonth,
+      };
+    }
+
+    if (filters.branchId) {
+      whereClause.client = {
+        assignments: {
+          some: {
+            employee: {
+              branchId: filters.branchId,
+            },
+          },
+        },
+      };
+    }
+
+    if (filters.assigneeId) {
+      whereClause.client = {
+        assignments: {
+          some: {
+            employee: {
+              userId: filters.assigneeId,
+            },
+          },
+        },
+      };
+    }
+
+    return this.prisma.complianceTask.findMany({
+      where: whereClause,
+      include: {
+        client: true,
+        statutoryMaster: true,
+        filingPeriod: true,
+      },
+      orderBy: { dueDate: 'asc' },
+    });
+  }
+
+  async ingestNotice(tenantId: string, dto: NoticeIngestDto) {
+    // Log statutory notice with unique checks
+    const exists = await this.prisma.statutoryNotice.findFirst({
+      where: { tenantId, noticeNumber: dto.noticeNumber },
+    });
+
+    if (exists) {
+      throw new BadRequestException('A statutory notice with this identifier already exists.');
+    }
+
+    return this.prisma.statutoryNotice.create({
       data: {
         tenantId,
         clientId: dto.clientId,
-        engagementId: dto.engagementId,
-        name: dto.name,
-        category: dto.category,
-        financialYear: dto.financialYear,
-        applicableLaw: dto.applicableLaw,
-        dueDate: due,
+        noticeNumber: dto.noticeNumber,
+        issuedDate: new Date(dto.issuedDate),
+        responseDueDate: new Date(dto.responseDueDate),
+        severity: dto.severity,
         status: 'PENDING',
-        priority: dto.priority || 'MEDIUM',
         description: dto.description,
-        notes: dto.notes,
-        assignedTeam: dto.assignedTeam,
-        assigneeId: dto.assigneeId,
-        reviewerId: dto.reviewerId,
-        approverId: dto.approverId,
-        createdBy: userId,
       },
     });
   }
 
-  async findAll(
-    tenantId: string,
-    params: {
-      search?: string;
-      category?: string;
-      status?: string;
-      clientId?: string;
-      page?: number;
-      limit?: number;
-    },
-  ) {
-    const page = params.page || 1;
-    const limit = params.limit || 10;
-    const skip = (page - 1) * limit;
+  async bulkStatusUpdate(tenantId: string, taskIds: string[], status: string) {
+    const updatedTasks = [];
 
-    const where: any = {
-      tenantId,
-      deletedAt: null,
-    };
+    // Process updates in transaction
+    await this.prisma.$transaction(async (tx) => {
+      for (const id of taskIds) {
+        const task = await tx.complianceTask.findFirst({
+          where: { id, tenantId },
+        });
 
-    if (params.category) {
-      where.category = params.category;
-    }
+        if (task) {
+          const currentStatus = task.status;
+          await tx.complianceTask.update({
+            where: { id },
+            data: { status },
+          });
 
-    if (params.status) {
-      where.status = params.status;
-    }
+          await tx.workflowAuditTrail.create({
+            data: {
+              tenantId,
+              complianceTaskId: id,
+              fromStatus: currentStatus,
+              toStatus: status,
+              changedByUserId: '26602014-66d8-4c6a-8c2d-577326212356', // System user identifier fallback
+            },
+          });
 
-    if (params.clientId) {
-      where.clientId = params.clientId;
-    }
-
-    if (params.search) {
-      where.OR = [
-        { name: { contains: params.search, mode: 'insensitive' } },
-        { applicableLaw: { contains: params.search, mode: 'insensitive' } },
-      ];
-    }
-
-    const [items, total] = await Promise.all([
-      this.prisma.complianceEvent.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { dueDate: 'asc' },
-        include: {
-          client: {
-            select: { id: true, legalName: true },
-          },
-          assignee: {
-            select: { id: true, firstName: true, lastName: true },
-          },
-        },
-      }),
-      this.prisma.complianceEvent.count({ where }),
-    ]);
+          updatedTasks.push(id);
+        }
+      }
+    });
 
     return {
-      data: items,
-      meta: {
-        totalItems: total,
-        itemCount: items.length,
-        itemsPerPage: limit,
-        totalPages: Math.ceil(total / limit),
-        currentPage: page,
-      },
+      message: `Bulk status migration updated successfully.`,
+      count: updatedTasks.length,
     };
-  }
-
-  async findOne(tenantId: string, id: string) {
-    const event = await this.prisma.complianceEvent.findFirst({
-      where: { id, tenantId, deletedAt: null },
-      include: {
-        client: true,
-        engagement: true,
-        assignee: true,
-        reviewer: true,
-        approver: true,
-        reminderRules: true,
-        escalationRules: true,
-      },
-    });
-
-    if (!event) {
-      throw new NotFoundException(`Compliance Event with ID ${id} not found`);
-    }
-
-    return event;
-  }
-
-  async update(tenantId: string, userId: string, id: string, dto: UpdateComplianceEventDto) {
-    await this.findOne(tenantId, id);
-
-    const updateData: any = {
-      name: dto.name,
-      status: dto.status,
-      priority: dto.priority,
-      notes: dto.notes,
-      assigneeId: dto.assigneeId,
-      reviewerId: dto.reviewerId,
-      approverId: dto.approverId,
-      updatedBy: userId,
-    };
-
-    if (dto.filingDate) {
-      updateData.filingDate = new Date(dto.filingDate);
-    }
-
-    if (dto.status === 'COMPLETED') {
-      updateData.filingDate = dto.filingDate ? new Date(dto.filingDate) : new Date();
-    }
-
-    return this.prisma.complianceEvent.update({
-      where: { id },
-      data: updateData,
-    });
-  }
-
-  async remove(tenantId: string, userId: string, id: string) {
-    await this.findOne(tenantId, id);
-
-    return this.prisma.complianceEvent.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-        deletedBy: userId,
-        status: 'COMPLETED',
-      },
-    });
   }
 }
