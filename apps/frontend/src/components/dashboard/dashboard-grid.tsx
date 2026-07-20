@@ -82,10 +82,10 @@ export function DashboardGrid({
 
   const getColSpanClass = (w: number) => {
     if (w >= 12) return 'col-span-12';
-    if (w >= 8) return 'col-span-8';
-    if (w >= 6) return 'col-span-6';
-    if (w >= 4) return 'col-span-4';
-    return 'col-span-3';
+    if (w >= 8) return 'col-span-12 md:col-span-8';
+    if (w >= 6) return 'col-span-12 md:col-span-6';
+    if (w >= 4) return 'col-span-12 md:col-span-4';
+    return 'col-span-12 md:col-span-3';
   };
 
   const getRowSpanClass = (h: number) => {
