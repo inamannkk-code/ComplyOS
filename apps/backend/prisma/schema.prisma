@@ -77,6 +77,9 @@ model Tenant {
   rocBoardMeetings     RocBoardMeeting[]
   rocNotices           RocNotice[]
   rocDocuments         RocDocument[]
+  documentFolders      DocumentFolder[]
+  documentVersions     DocumentVersion[]
+  documentShares       DocumentShare[]
 
   @@map("tenants")
 }
@@ -368,10 +371,28 @@ model Document {
   updatedBy        String?   @map("updated_by") @db.Uuid
   deletedAt        DateTime? @map("deleted_at")
 
+  originalName String? @map("original_name")
+  category     String? @map("category")
+  engagementId String? @map("engagement_id") @db.Uuid
+  moduleName   String? @map("module_name")
+  status       String  @default("DRAFT")
+  expiryDate   DateTime? @map("expiry_date") @db.Date
+  tags         String[] @default([])
+  isStarred    Boolean @default(false) @map("is_starred")
+  isFavorite   Boolean @default(false) @map("is_favorite")
+  reviewerId   String? @map("reviewer_id") @db.Uuid
+  approverId   String? @map("approver_id") @db.Uuid
+  comments     String?
+  folderId     String? @map("folder_id") @db.Uuid
+
   tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   client          Client?         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  folder          DocumentFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  engagement      Engagement?     @relation(fields: [engagementId], references: [id], onDelete: SetNull)
   attachments     Attachment[]
   filingHistories FilingHistory[]
+  versions        DocumentVersion[]
+  shares          DocumentShare[]
 
   @@index([tenantId, clientId, folderPath])
   @@map("documents")
@@ -937,6 +958,7 @@ model Engagement {
   tasks         Task[]
   events        CalendarEvent[]
   complianceEvents ComplianceEvent[]
+  documents     Document[]
 
   @@map("engagements")
 }
@@ -1671,4 +1693,56 @@ model RocDocument {
   tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("roc_documents")
+}
+
+model DocumentFolder {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  name      String
+  parentId  String?   @map("parent_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent    DocumentFolder?   @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  DocumentFolder[]  @relation("FolderHierarchy")
+  documents Document[]
+
+  @@map("document_folders")
+}
+
+model DocumentVersion {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  version        Int
+  fileName       String   @map("file_name")
+  fileSizeBytes  BigInt   @map("file_size_bytes")
+  s3Key          String   @map("s3_key")
+  mimeType       String   @map("mime_type")
+  createdAt      DateTime @default(now()) @map("created_at")
+  createdBy      String?  @map("created_by") @db.Uuid
+
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_versions")
+}
+
+model DocumentShare {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  documentId  String    @map("document_id") @db.Uuid
+  sharedWith  String?   @map("shared_with")
+  shareType   String    @map("share_type")
+  expiresAt   DateTime? @map("expires_at")
+  allowView   Boolean   @default(true) @map("allow_view")
+  allowDownload Boolean @default(false) @map("allow_download")
+  shareToken  String?   @unique @map("share_token")
+  createdAt   DateTime  @map("created_at")
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_shares")
 }
