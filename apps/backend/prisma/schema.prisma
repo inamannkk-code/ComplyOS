@@ -56,6 +56,13 @@ model Tenant {
   gstNotices           GstNotice[]
   gstPayments          GstPayment[]
   gstDocuments         GstDocument[]
+  taxpayerProfiles     TaxpayerProfile[]
+  itrReturns           ItrReturn[]
+  advanceTaxes         AdvanceTax[]
+  selfAssessments      SelfAssessment[]
+  taxRefunds           TaxRefund[]
+  itNotices            ItNotice[]
+  itDocuments          ItDocument[]
 
   @@map("tenants")
 }
@@ -112,6 +119,9 @@ model User {
   filedGstReturns     GstReturn[]        @relation("GstReturnFiler")
   reviewedGstReturns  GstReturn[]        @relation("GstReturnReviewer")
   approvedGstReturns  GstReturn[]        @relation("GstReturnApprover")
+  filedItrReturns     ItrReturn[]        @relation("ItrFiler")
+  reviewedItrReturns  ItrReturn[]        @relation("ItrReviewer")
+  approvedItrReturns  ItrReturn[]        @relation("ItrApprover")
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -293,6 +303,7 @@ model Client {
   engagements            Engagement[]
   complianceEvents       ComplianceEvent[]
   gstRegistrations       GstRegistration[]
+  taxpayerProfiles       TaxpayerProfile[]
   events                 CalendarEvent[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
@@ -1178,4 +1189,163 @@ model GstDocument {
   gstPayment     GstPayment? @relation(fields: [gstPaymentId], references: [id], onDelete: SetNull)
 
   @@map("gst_documents")
+}
+
+model TaxpayerProfile {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  clientId          String    @map("client_id") @db.Uuid
+  pan               String    @unique @map("pan")
+  aadhaar           String?   @map("aadhaar")
+  taxpayerType      String    @map("taxpayer_type")
+  residentialStatus String    @map("residential_status")
+  financialYear     String    @map("financial_year")
+  assessmentYear    String    @map("assessment_year")
+  businessNature    String?   @map("business_nature")
+  tan               String?   @map("tan")
+  gstLink           String?   @map("gst_link")
+  status            String    @default("ACTIVE")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client            Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  returns           ItrReturn[]
+  advanceTaxes      AdvanceTax[]
+  selfAssessments   SelfAssessment[]
+  refunds           TaxRefund[]
+  notices           ItNotice[]
+
+  @@map("taxpayer_profiles")
+}
+
+model ItrReturn {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  profileId            String    @map("profile_id") @db.Uuid
+  itrType              String    @map("itr_type")
+  financialYear        String    @map("financial_year")
+  assessmentYear       String    @map("assessment_year")
+  status               String    @default("PENDING")
+  dueDate              DateTime  @map("due_date") @db.Date
+  filingDate           DateTime? @map("filing_date") @db.Date
+  acknowledgmentNumber String?   @map("acknowledgment_number")
+  filedById            String?   @map("filed_by_id") @db.Uuid
+  reviewerId           String?   @map("reviewer_id") @db.Uuid
+  approverId           String?   @map("approver_id") @db.Uuid
+  notes                String?
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt            DateTime? @map("deleted_at")
+
+  tenant               Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile              TaxpayerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  filedBy              User?           @relation("ItrFiler", fields: [filedById], references: [id], onDelete: SetNull)
+  reviewer             User?           @relation("ItrReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  approver             User?           @relation("ItrApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  documents            ItDocument[]
+
+  @@unique([profileId, financialYear, assessmentYear])
+  @@map("itr_returns")
+}
+
+model AdvanceTax {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  profileId      String    @map("profile_id") @db.Uuid
+  installment    String    @map("installment")
+  dueDate        DateTime  @map("due_date") @db.Date
+  amount         Decimal   @map("amount") @db.Decimal(15, 2)
+  paidAmount     Decimal   @default(0) @map("paid_amount") @db.Decimal(15, 2)
+  challanNumber  String?   @map("challan_number")
+  paymentDate    DateTime? @map("payment_date") @db.Date
+  interest       Decimal   @default(0) @db.Decimal(15, 2)
+  status         String    @default("PENDING")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile        TaxpayerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, installment, dueDate])
+  @@map("advance_tax_installments")
+}
+
+model SelfAssessment {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  profileId     String    @map("profile_id") @db.Uuid
+  amount        Decimal   @map("amount") @db.Decimal(15, 2)
+  challanNumber String    @map("challan_number")
+  paymentDate   DateTime  @map("payment_date") @db.Date
+  status        String    @default("PAID")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile        TaxpayerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, challanNumber])
+  @@map("self_assessments")
+}
+
+model TaxRefund {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  profileId     String    @map("profile_id") @db.Uuid
+  refundAmount  Decimal   @map("refund_amount") @db.Decimal(15, 2)
+  status        String    @default("PENDING")
+  refundDate    DateTime? @map("refund_date") @db.Date
+  bankDetails   String?   @map("bank_details")
+  remarks       String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile        TaxpayerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("tax_refunds")
+}
+
+model ItNotice {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  profileId        String    @map("profile_id") @db.Uuid
+  noticeNumber     String    @map("notice_number")
+  noticeType       String    @map("notice_type")
+  issueDate        DateTime  @map("issue_date") @db.Date
+  dueDate          DateTime  @map("due_date") @db.Date
+  status           String    @default("PENDING")
+  assignedTeam     String?   @map("assigned_team")
+  responseStatus   String    @default("NOT_STARTED")
+  resolutionStatus String?   @map("resolution_status")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile          TaxpayerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, noticeNumber])
+  @@map("it_notices")
+}
+
+model ItDocument {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  documentType String   @map("document_type")
+  fileName     String   @map("file_name")
+  fileUrl      String   @map("file_url")
+  fileSize     Int      @map("file_size")
+  itrReturnId  String?  @map("itr_return_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  itrReturn    ItrReturn? @relation(fields: [itrReturnId], references: [id], onDelete: SetNull)
+
+  @@map("it_documents")
 }
