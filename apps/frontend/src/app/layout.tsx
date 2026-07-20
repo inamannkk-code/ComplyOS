@@ -2,9 +2,25 @@ import React from 'react';
 import Providers from './providers';
 import '../styles/globals.css';
 
-export const metadata = {
-  title: 'ComplyOS - Practice Management OS',
-  description: 'Enterprise Practice Management Operating System for Chartered Accountant Firms.',
+import { Metadata } from 'next';
+import { BRANDING } from '../config/branding';
+
+export const metadata: Metadata = {
+  title: BRANDING.seo.title,
+  description: BRANDING.seo.description,
+  authors: [{ name: BRANDING.company.name }],
+  openGraph: {
+    title: BRANDING.seo.title,
+    description: BRANDING.seo.description,
+    images: [{ url: BRANDING.seo.ogImage }],
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: BRANDING.seo.title,
+    description: BRANDING.seo.description,
+    images: [BRANDING.seo.ogImage],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
