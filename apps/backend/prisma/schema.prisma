@@ -85,6 +85,10 @@ model Tenant {
   creditNotes          CreditNote[]
   debitNotes           DebitNote[]
   billingServices      BillingService[]
+  conversations        MessageConversation[]
+  messages             Message[]
+  commTemplates        CommunicationTemplate[]
+  announcements        Announcement[]
 
   @@map("tenants")
 }
@@ -340,6 +344,7 @@ model Client {
   recurringSchedules     RecurringSchedule[]
   creditNotes            CreditNote[]
   debitNotes             DebitNote[]
+  conversations          MessageConversation[]
 
   @@index([tenantId, clientGroupId])
   @@index([deletedAt])
@@ -1873,4 +1878,68 @@ model DebitNote {
   invoice        Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   @@map("debit_notes")
+}
+
+model MessageConversation {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  clientId  String?   @map("client_id") @db.Uuid
+  subject   String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client    Client?   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  messages  Message[]
+
+  @@map("message_conversations")
+}
+
+model Message {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  senderId       String?   @map("sender_id") @db.Uuid
+  senderEmail    String?   @map("sender_email")
+  recipientEmail String?   @map("recipient_email")
+  channel        String    @map("channel")
+  body           String
+  direction      String    @map("direction")
+  status         String    @default("SENT")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversation   MessageConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+model CommunicationTemplate {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  name      String
+  type      String    @map("type")
+  subject   String?
+  body      String
+  variables String[]  @default([])
+  createdAt DateTime  @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("communication_templates")
+}
+
+model Announcement {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  title     String
+  body      String
+  category  String    @default("GENERAL")
+  expiresAt DateTime? @map("expires_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("announcements")
 }

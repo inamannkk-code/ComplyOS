@@ -26,6 +26,7 @@ import { TdsModule } from './tds/tds.module';
 import { RocModule } from './roc/roc.module';
 import { DmsModule } from './dms/dms.module';
 import { BillingModule } from './billing/billing.module';
+import { CommunicationModule } from './communication/communication.module';
 import { PrismaService } from './shared-kernel/prisma/prisma.service';
 import { HealthController } from './shared-kernel/health/health.controller';
 import { CorrelationIdMiddleware } from './shared-kernel/middleware/correlation-id.middleware';
@@ -63,6 +64,7 @@ import { TelemetryInterceptor } from './shared-kernel/observability/telemetry.in
     RocModule,
     DmsModule,
     BillingModule,
+    CommunicationModule,
   ],
   controllers: [HealthController],
   providers: [
