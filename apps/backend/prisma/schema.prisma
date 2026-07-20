@@ -89,6 +89,9 @@ model Tenant {
   messages             Message[]
   commTemplates        CommunicationTemplate[]
   announcements        Announcement[]
+  workflows            WorkflowDefinition[]
+  workflowInstances    WorkflowInstance[]
+  workflowTasks        WorkflowTask[]
 
   @@map("tenants")
 }
@@ -1942,4 +1945,58 @@ model Announcement {
   tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("announcements")
+}
+
+model WorkflowDefinition {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String             @map("tenant_id") @db.Uuid
+  name        String
+  description String?
+  triggerType String             @map("trigger_type")
+  definition  Json               @map("definition_json")
+  version     Int                @default(1)
+  status      String             @default("DRAFT")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime?          @map("deleted_at")
+
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  instances   WorkflowInstance[]
+
+  @@map("workflow_definitions")
+}
+
+model WorkflowInstance {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String             @map("tenant_id") @db.Uuid
+  definitionId String             @map("definition_id") @db.Uuid
+  status       String             @default("RUNNING")
+  context      Json               @default("{}") @map("context_json")
+  currentNode  String?            @map("current_node")
+  startedAt    DateTime           @default(now()) @map("started_at")
+  completedAt  DateTime?          @map("completed_at")
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  definition   WorkflowDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  tasks        WorkflowTask[]
+
+  @@map("workflow_instances")
+}
+
+model WorkflowTask {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  instanceId  String           @map("instance_id") @db.Uuid
+  nodeId      String           @map("node_id")
+  taskType    String           @map("task_type")
+  status      String           @default("PENDING")
+  assigneeId  String?          @map("assignee_id") @db.Uuid
+  slaDueAt    DateTime?        @map("sla_due_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  completedAt DateTime?        @map("completed_at")
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  instance    WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@map("workflow_tasks")
 }
