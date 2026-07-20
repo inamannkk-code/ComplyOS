@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: BRANDING.seo.title,
   description: BRANDING.seo.description,
   authors: [{ name: BRANDING.company.name }],
+  icons: {
+    icon: '/complyos-logo.jpg',
+  },
   openGraph: {
     title: BRANDING.seo.title,
     description: BRANDING.seo.description,

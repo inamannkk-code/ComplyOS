@@ -19,12 +19,13 @@ export default function InteractiveLogo() {
         clicked ? 'scale-95 rotate-3' : 'hover:scale-105 active:scale-95'
       }`}
     >
-      <div className="relative w-10 h-10 overflow-hidden rounded-md border border-slate-200 shadow-sm bg-white">
+      <div className="w-10 h-10 shrink-0 overflow-hidden rounded-md border border-slate-200 shadow-sm bg-white flex items-center justify-center">
         <Image
           src={BRANDING.theme.logoUrl}
           alt={BRANDING.appName}
-          fill
-          className="object-cover"
+          width={40}
+          height={40}
+          className="object-contain"
           priority
         />
       </div>
