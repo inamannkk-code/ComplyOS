@@ -80,6 +80,11 @@ model Tenant {
   documentFolders      DocumentFolder[]
   documentVersions     DocumentVersion[]
   documentShares       DocumentShare[]
+  quotations           Quotation[]
+  recurringSchedules   RecurringSchedule[]
+  creditNotes          CreditNote[]
+  debitNotes           DebitNote[]
+  billingServices      BillingService[]
 
   @@map("tenants")
 }
@@ -331,6 +336,10 @@ model Client {
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
   filingHistories        FilingHistory[]
+  quotations             Quotation[]
+  recurringSchedules     RecurringSchedule[]
+  creditNotes            CreditNote[]
+  debitNotes             DebitNote[]
 
   @@index([tenantId, clientGroupId])
   @@index([deletedAt])
@@ -625,13 +634,23 @@ model Invoice {
   updatedBy     String?   @map("updated_by") @db.Uuid
   deletedAt     DateTime? @map("deleted_at")
 
-  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  client     Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  creator    User?         @relation("InvoiceCreator", fields: [createdBy], references: [id], onDelete: SetNull)
-  updater    User?         @relation("InvoiceUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
-  items      InvoiceItem[]
-  payments   Payment[]
-  timesheets Timesheet[]
+  engagementId   String?   @map("engagement_id") @db.Uuid
+  financialYear  String?   @map("financial_year")
+  billingEntity  String?   @map("billing_entity")
+  tdsAmount      Decimal   @default(0) @map("tds_amount") @db.Decimal(12, 2)
+  roundOff       Decimal   @default(0) @map("round_off") @db.Decimal(12, 2)
+  discountAmount Decimal   @default(0) @map("discount_amount") @db.Decimal(12, 2)
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  engagement   Engagement?   @relation(fields: [engagementId], references: [id], onDelete: SetNull)
+  creator      User?         @relation("InvoiceCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  updater      User?         @relation("InvoiceUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
+  items        InvoiceItem[]
+  payments     Payment[]
+  timesheets   Timesheet[]
+  creditNotes  CreditNote[]
+  debitNotes   DebitNote[]
 
   @@index([clientId, status])
   @@index([dueDate])
@@ -959,6 +978,7 @@ model Engagement {
   events        CalendarEvent[]
   complianceEvents ComplianceEvent[]
   documents     Document[]
+  invoices      Invoice[]
 
   @@map("engagements")
 }
@@ -1745,4 +1765,112 @@ model DocumentShare {
   document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@map("document_shares")
+}
+
+model BillingService {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  name         String
+  description  String?
+  hsnSac       String?   @map("hsn_sac")
+  defaultPrice Decimal   @map("default_price") @db.Decimal(15, 2)
+  taxRatePct   Decimal   @map("tax_rate_pct") @db.Decimal(5, 2)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("billing_services")
+}
+
+model Quotation {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String          @map("tenant_id") @db.Uuid
+  clientId       String          @map("client_id") @db.Uuid
+  quoteNumber    String          @unique @map("quote_number")
+  status         String          @default("DRAFT")
+  issueDate      DateTime        @map("issue_date") @db.Date
+  validUntil     DateTime        @map("valid_until") @db.Date
+  subtotal       Decimal         @db.Decimal(15, 2)
+  taxTotal       Decimal         @map("tax_total") @db.Decimal(15, 2)
+  total          Decimal         @db.Decimal(15, 2)
+  notes          String?
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime?       @map("deleted_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client         Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  items          QuotationItem[]
+
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quotationId String    @map("quotation_id") @db.Uuid
+  description String
+  hsnSac      String?   @map("hsn_sac")
+  quantity    Decimal   @default(1) @db.Decimal(12, 2)
+  unitPrice   Decimal   @map("unit_price") @db.Decimal(12, 2)
+  taxRatePct  Decimal   @map("tax_rate_pct") @db.Decimal(5, 2)
+  cgst        Decimal   @default(0) @db.Decimal(12, 2)
+  sgst        Decimal   @default(0) @db.Decimal(12, 2)
+  igst        Decimal   @default(0) @db.Decimal(12, 2)
+  totalAmount Decimal   @map("total_amount") @db.Decimal(15, 2)
+
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@map("quotation_items")
+}
+
+model RecurringSchedule {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  clientId       String    @map("client_id") @db.Uuid
+  serviceId      String?   @map("service_id") @db.Uuid
+  frequency      String    @map("frequency")
+  amount         Decimal   @db.Decimal(15, 2)
+  nextFilingDate DateTime  @map("next_filing_date") @db.Date
+  status         String    @default("ACTIVE")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("recurring_schedules")
+}
+
+model CreditNote {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  clientId       String    @map("client_id") @db.Uuid
+  invoiceId      String    @map("invoice_id") @db.Uuid
+  noteNumber     String    @unique @map("note_number")
+  amount         Decimal   @db.Decimal(15, 2)
+  reason         String
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  invoice        Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("credit_notes")
+}
+
+model DebitNote {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  clientId       String    @map("client_id") @db.Uuid
+  invoiceId      String    @map("invoice_id") @db.Uuid
+  noteNumber     String    @unique @map("note_number")
+  amount         Decimal   @db.Decimal(15, 2)
+  reason         String
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  invoice        Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("debit_notes")
 }
