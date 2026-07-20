@@ -18,7 +18,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseStyle =
-    'inline-flex items-center justify-center font-semibold rounded-xl active:scale-[0.98] transition-all focus:outline-none disabled:opacity-50 disabled:pointer-events-none';
+    'inline-flex items-center justify-center font-semibold rounded-xl active:scale-[0.97] transition-premium duration-200 focus:outline-none disabled:opacity-50 disabled:pointer-events-none hover:-translate-y-[1px]';
   const variants = {
     primary:
       'bg-slate-950 hover:bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100',
@@ -76,7 +76,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`bg-white border border-slate-200/80 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.02)] p-6 dark:bg-slate-950 dark:border-slate-800 ${className}`}
+      className={`bg-white border border-slate-200/80 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.02)] p-6 transition-premium duration-300 hover:shadow-lg hover:shadow-slate-200/40 hover:-translate-y-[1px] dark:bg-slate-950 dark:border-slate-800 dark:hover:shadow-none ${className}`}
     >
       {children}
     </div>
@@ -408,7 +408,7 @@ export function Accordion({ title, children }: { title: string; children: React.
 export function EmptyState({ title, description }: { title: string; description: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 px-6 bg-white border border-slate-200/85 rounded-2xl text-center dark:bg-slate-950 dark:border-slate-800">
-      <div className="w-16 h-16 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 text-2xl mb-4 select-none dark:bg-slate-900 dark:border-slate-800">
+      <div className="w-16 h-16 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 text-2xl mb-4 select-none dark:bg-slate-900 dark:border-slate-800 animate-float">
         📂
       </div>
       <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
@@ -422,14 +422,14 @@ export function EmptyState({ title, description }: { title: string; description:
 // 16. SKELETON LOADER
 export function SkeletonLoader() {
   return (
-    <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm animate-pulse space-y-4 dark:bg-slate-950 dark:border-slate-800">
+    <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4 dark:bg-slate-950 dark:border-slate-800">
       <div className="flex justify-between items-center">
-        <div className="h-4 w-28 bg-slate-200 rounded-md dark:bg-slate-800" />
+        <div className="h-4 w-28 rounded-md animate-shimmer" />
         <div className="h-6 w-12 bg-slate-100 rounded-full dark:bg-slate-900" />
       </div>
-      <div className="h-8 w-20 bg-slate-200 rounded-md dark:bg-slate-800" />
-      <div className="h-3 w-full bg-slate-100 rounded-md dark:bg-slate-900" />
-      <div className="h-3 w-2/3 bg-slate-100 rounded-md dark:bg-slate-900" />
+      <div className="h-8 w-20 rounded-md animate-shimmer" />
+      <div className="h-3 w-full rounded-md animate-shimmer" />
+      <div className="h-3 w-2/3 rounded-md animate-shimmer" />
     </div>
   );
 }
