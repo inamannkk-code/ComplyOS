@@ -13,12 +13,31 @@ interface SidebarProps {
 export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   const pathname = usePathname();
 
-  const menuItems = [
-    { name: 'Console Home', path: '/dashboard', icon: '🏠' },
-    { name: 'Compliance Logs', path: '/dashboard/compliance', icon: '📋' },
-    { name: 'Jobs Queue', path: '/dashboard/jobs', icon: '⚡' },
-    { name: 'Reporting Hub', path: '/dashboard/reports', icon: '📊' },
-    { name: 'Firm Settings', path: '/dashboard/settings', icon: '⚙️' },
+  const menuGroups = [
+    {
+      title: 'Practice Management',
+      items: [
+        { name: 'Console Home', path: '/dashboard', icon: '🏠' },
+        { name: 'Jobs Queue', path: '/dashboard/jobs', icon: '⚡' },
+        { name: 'Billing Ledger', path: '/dashboard/billing', icon: '🧾' },
+      ],
+    },
+    {
+      title: 'Compliance & Tax',
+      items: [
+        { name: 'Compliance Logs', path: '/dashboard/compliance', icon: '📋' },
+        { name: 'Calendar Agenda', path: '/dashboard/calendar', icon: '📅' },
+      ],
+    },
+    {
+      title: 'Data & Communication',
+      items: [
+        { name: 'Document Vault', path: '/dashboard/dms', icon: '📁' },
+        { name: 'Communication Hub', path: '/dashboard/communication', icon: '✉️' },
+        { name: 'Reporting Hub', path: '/dashboard/reports', icon: '📊' },
+        { name: 'Firm Settings', path: '/dashboard/settings', icon: '⚙️' },
+      ],
+    },
   ];
 
   return (
@@ -37,9 +56,9 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex flex-col flex-grow">
+        <div className="flex flex-col flex-grow h-0">
           {/* Header Branding */}
-          <div className="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
+          <div className="h-16 px-6 border-b border-slate-100 flex items-center justify-between shrink-0">
             <InteractiveLogo />
             <button
               onClick={() => setIsOpen(false)}
@@ -50,7 +69,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
           </div>
 
           {/* Org Selector */}
-          <div className="p-4 border-b border-slate-55">
+          <div className="p-4 border-b border-slate-55 shrink-0">
             <div className="flex items-center justify-between bg-slate-50 border border-slate-200/60 px-3.5 py-2 rounded-lg cursor-pointer hover:bg-slate-100/60 transition-colors">
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-6 rounded bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
@@ -70,24 +89,31 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
           </div>
 
           {/* Navigation Links */}
-          <nav className="p-4 space-y-1">
-            {menuItems.map((item) => {
-              const isActive = pathname === item.path;
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-                    isActive
-                      ? 'bg-slate-100 text-slate-900 shadow-sm'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  <span className="text-base">{item.icon}</span>
-                  <span>{item.name}</span>
-                </Link>
-              );
-            })}
+          <nav className="p-4 space-y-5 flex-grow overflow-y-auto">
+            {menuGroups.map((group, gIdx) => (
+              <div key={gIdx} className="space-y-1">
+                <span className="block px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-left">
+                  {group.title}
+                </span>
+                {group.items.map((item) => {
+                  const isActive = pathname === item.path;
+                  return (
+                    <Link
+                      key={item.path}
+                      href={item.path}
+                      className={`flex items-center gap-3 px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                        isActive
+                          ? 'bg-slate-100 text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      <span className="text-base">{item.icon}</span>
+                      <span>{item.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </div>
 
