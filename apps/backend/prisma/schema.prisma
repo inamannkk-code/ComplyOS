@@ -92,6 +92,10 @@ model Tenant {
   workflows            WorkflowDefinition[]
   workflowInstances    WorkflowInstance[]
   workflowTasks        WorkflowTask[]
+  biReports            BiReport[]
+  biDashboards         BiDashboard[]
+  biWidgets            BiWidget[]
+  biScheduledReports   BiScheduledReport[]
 
   @@map("tenants")
 }
@@ -1999,4 +2003,71 @@ model WorkflowTask {
   instance    WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
 
   @@map("workflow_tasks")
+}
+
+model BiReport {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String              @map("tenant_id") @db.Uuid
+  name        String
+  description String?
+  queryConfig Json                @map("query_config_json")
+  savedViews  Json?               @map("saved_views_json")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime?           @map("deleted_at")
+
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  schedules   BiScheduledReport[]
+
+  @@map("bi_reports")
+}
+
+model BiDashboard {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String     @map("tenant_id") @db.Uuid
+  name        String
+  description String?
+  layout      Json       @map("layout_json")
+  isGlobal    Boolean    @default(false) @map("is_global")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime?  @map("deleted_at")
+
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  widgets     BiWidget[]
+
+  @@map("bi_dashboards")
+}
+
+model BiWidget {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String      @map("tenant_id") @db.Uuid
+  dashboardId String      @map("dashboard_id") @db.Uuid
+  title       String
+  chartType   String      @map("chart_type")
+  metricType  String      @map("metric_type")
+  config      Json        @map("config_json")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  dashboard   BiDashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  @@map("bi_widgets")
+}
+
+model BiScheduledReport {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  reportId         String    @map("report_id") @db.Uuid
+  frequency        String    @map("frequency")
+  deliveryChannels String[]  @map("delivery_channels")
+  recipients       String[]  @default([])
+  nextExecutionDate DateTime @map("next_execution_date") @db.Date
+  status           String    @default("ACTIVE")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  report           BiReport  @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@map("bi_scheduled_reports")
 }
