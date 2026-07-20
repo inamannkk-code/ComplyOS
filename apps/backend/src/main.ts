@@ -27,7 +27,8 @@ async function bootstrap() {
     origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : '*',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
-    allowedHeaders: 'Content-Type,Accept,Authorization,X-Tenant-ID,Idempotency-Key',
+    allowedHeaders:
+      'Content-Type,Accept,Authorization,X-Tenant-ID,X-User-ID,Idempotency-Key,x-tenant-id,x-user-id',
   });
 
   // Swagger Documentation Setup
