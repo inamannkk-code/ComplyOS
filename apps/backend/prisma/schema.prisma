@@ -48,6 +48,9 @@ model Tenant {
   engagements          Engagement[]
   milestones           Milestone[]
   meetingRooms         MeetingRoom[]
+  complianceEvents     ComplianceEvent[]
+  complianceReminderRules ComplianceReminderRule[]
+  complianceEscalationRules EscalationRule[]
 
   @@map("tenants")
 }
@@ -98,6 +101,9 @@ model User {
   taskWatchers      TaskWatcher[]
   organizedEvents   CalendarEvent[]    @relation("EventOrganizer")
   eventInvitations  EventParticipant[]
+  assignedCompliances ComplianceEvent[] @relation("ComplianceAssignee")
+  reviewedCompliances ComplianceEvent[] @relation("ComplianceReviewer")
+  approvedCompliances ComplianceEvent[] @relation("ComplianceApprover")
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -277,6 +283,7 @@ model Client {
   tasks                  Task[]
   contactAssociations    ClientContactAssociation[]
   engagements            Engagement[]
+  complianceEvents       ComplianceEvent[]
   events                 CalendarEvent[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
@@ -889,6 +896,7 @@ model Engagement {
   milestones    Milestone[]
   tasks         Task[]
   events        CalendarEvent[]
+  complianceEvents ComplianceEvent[]
 
   @@map("engagements")
 }
@@ -966,4 +974,73 @@ model MeetingRoom {
   events    CalendarEvent[]
 
   @@map("meeting_rooms")
+}
+
+model ComplianceEvent {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String    @map("tenant_id") @db.Uuid
+  clientId           String    @map("client_id") @db.Uuid
+  engagementId       String?   @map("engagement_id") @db.Uuid
+  name               String
+  category           String    @map("category")
+  financialYear      String    @map("financial_year")
+  applicableLaw      String?   @map("applicable_law")
+  dueDate            DateTime  @map("due_date") @db.Date
+  filingDate         DateTime? @map("filing_date") @db.Date
+  status             String    @default("PENDING")
+  priority           String    @default("MEDIUM")
+  description        String?
+  notes              String?
+  assignedTeam       String?   @map("assigned_team")
+  assigneeId         String?   @map("assignee_id") @db.Uuid
+  reviewerId         String?   @map("reviewer_id") @db.Uuid
+  approverId         String?   @map("approver_id") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  createdBy          String?   @map("created_by") @db.Uuid
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
+  updatedBy          String?   @map("updated_by") @db.Uuid
+  deletedAt          DateTime? @map("deleted_at")
+  deletedBy          String?   @map("deleted_by") @db.Uuid
+
+  tenant             Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client             Client                   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  engagement         Engagement?              @relation(fields: [engagementId], references: [id], onDelete: SetNull)
+  assignee           User?                    @relation("ComplianceAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reviewer           User?                    @relation("ComplianceReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  approver           User?                    @relation("ComplianceApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  reminderRules      ComplianceReminderRule[]
+  escalationRules    EscalationRule[]
+
+  @@map("compliance_events")
+}
+
+model ComplianceReminderRule {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  complianceEventId String   @map("compliance_event_id") @db.Uuid
+  daysBeforeDue     Int      @map("days_before_due")
+  channel           String   @default("EMAIL")
+  status            String   @default("ACTIVE")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  complianceEvent   ComplianceEvent @relation(fields: [complianceEventId], references: [id], onDelete: Cascade)
+
+  @@map("compliance_reminder_rules")
+}
+
+model EscalationRule {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  complianceEventId String   @map("compliance_event_id") @db.Uuid
+  level             String   @default("FIRST")
+  daysAfterDue      Int      @map("days_after_due")
+  escalateToEmail   String   @map("escalate_to_email")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  complianceEvent   ComplianceEvent @relation(fields: [complianceEventId], references: [id], onDelete: Cascade)
+
+  @@map("compliance_escalation_rules")
 }
