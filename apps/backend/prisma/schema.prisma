@@ -70,6 +70,13 @@ model Tenant {
   tdsCertificates      TdsCertificate[]
   tdsNotices           TdsNotice[]
   tdsDocuments         TdsDocument[]
+  rocCompanies         RocCompany[]
+  rocDirectors         RocDirector[]
+  rocShareholders      RocShareholder[]
+  rocFormFilings       RocFormFiling[]
+  rocBoardMeetings     RocBoardMeeting[]
+  rocNotices           RocNotice[]
+  rocDocuments         RocDocument[]
 
   @@map("tenants")
 }
@@ -131,6 +138,8 @@ model User {
   approvedItrReturns  ItrReturn[]        @relation("ItrApprover")
   reviewedTdsReturns  TdsReturn[]        @relation("TdsReturnReviewer")
   approvedTdsReturns  TdsReturn[]        @relation("TdsReturnApprover")
+  reviewedRocForms    RocFormFiling[]    @relation("RocFormReviewer")
+  approvedRocForms    RocFormFiling[]    @relation("RocFormApprover")
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -314,6 +323,7 @@ model Client {
   gstRegistrations       GstRegistration[]
   taxpayerProfiles       TaxpayerProfile[]
   tdsDeductors           TdsDeductor[]
+  rocCompanies           RocCompany[]
   events                 CalendarEvent[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
@@ -1508,4 +1518,157 @@ model TdsDocument {
   tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("tds_documents")
+}
+
+model RocCompany {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  clientId          String    @map("client_id") @db.Uuid
+  cin               String    @unique @map("cin")
+  companyName       String    @map("company_name")
+  companyType       String    @map("company_type")
+  rocJurisdiction   String    @map("roc_jurisdiction")
+  incorporationDate DateTime  @map("incorporation_date") @db.Date
+  registeredOffice  String?   @map("registered_office")
+  authorizedCapital Decimal   @map("authorized_capital") @db.Decimal(15, 2)
+  paidUpCapital     Decimal   @map("paid_up_capital") @db.Decimal(15, 2)
+  pan               String?   @map("pan")
+  tan               String?   @map("tan")
+  gstin             String?   @map("gstin")
+  status            String    @default("ACTIVE")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client            Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  directors         RocDirector[]
+  shareholders      RocShareholder[]
+  forms             RocFormFiling[]
+  boardMeetings     RocBoardMeeting[]
+  notices           RocNotice[]
+
+  @@map("roc_companies")
+}
+
+model RocDirector {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  companyId       String    @map("company_id") @db.Uuid
+  din             String    @unique @map("din")
+  name            String
+  pan             String    @map("pan")
+  aadhaar         String?   @map("aadhaar")
+  appointmentDate DateTime  @map("appointment_date") @db.Date
+  resignationDate DateTime? @map("resignation_date") @db.Date
+  dinStatus       String    @default("APPROVED")
+  directorCategory String    @map("director_category")
+  contactDetails  String?   @map("contact_details")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  tenant          Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  company         RocCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("roc_directors")
+}
+
+model RocShareholder {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  companyId      String    @map("company_id") @db.Uuid
+  shareholderName String   @map("shareholder_name")
+  shareholdingPct Decimal  @map("shareholding_pct") @db.Decimal(5, 2)
+  shareClass     String    @map("share_class")
+  equityDetails  String?   @map("equity_details")
+  votingRights   Decimal   @default(100) @map("voting_rights") @db.Decimal(5, 2)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  company        RocCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("roc_shareholders")
+}
+
+model RocFormFiling {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  companyId            String    @map("company_id") @db.Uuid
+  formName             String    @map("form_name")
+  dueDate              DateTime  @map("due_date") @db.Date
+  filingDate           DateTime? @map("filing_date") @db.Date
+  srn                  String?   @map("srn")
+  status               String    @default("PENDING")
+  reviewerId           String?   @map("reviewer_id") @db.Uuid
+  approverId           String?   @map("approver_id") @db.Uuid
+  notes                String?
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt            DateTime? @map("deleted_at")
+
+  tenant               Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  company              RocCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reviewer             User?      @relation("RocFormReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  approver             User?      @relation("RocFormApprover", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, formName, dueDate])
+  @@map("roc_form_filings")
+}
+
+model RocBoardMeeting {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  meetingDate DateTime  @map("meeting_date") @db.Date
+  agenda      String
+  attendance  String?
+  resolutions String?
+  minutes     String?
+  actions     String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  company     RocCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("roc_board_meetings")
+}
+
+model RocNotice {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  companyId        String    @map("company_id") @db.Uuid
+  noticeNumber     String    @map("notice_number")
+  noticeType       String    @map("notice_type")
+  issueDate        DateTime  @map("issue_date") @db.Date
+  dueDate          DateTime  @map("due_date") @db.Date
+  responseStatus   String    @default("PENDING")
+  resolutionStatus String?   @map("resolution_status")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  tenant           Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  company          RocCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, noticeNumber])
+  @@map("roc_notices")
+}
+
+model RocDocument {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  documentType String   @map("document_type")
+  fileName     String   @map("file_name")
+  fileUrl      String   @map("file_url")
+  fileSize     Int      @map("file_size")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("roc_documents")
 }

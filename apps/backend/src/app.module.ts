@@ -23,6 +23,7 @@ import { ComplianceModule } from './compliance/compliance.module';
 import { GstModule } from './gst/gst.module';
 import { IncomeTaxModule } from './incometax/incometax.module';
 import { TdsModule } from './tds/tds.module';
+import { RocModule } from './roc/roc.module';
 import { PrismaService } from './shared-kernel/prisma/prisma.service';
 import { HealthController } from './shared-kernel/health/health.controller';
 import { CorrelationIdMiddleware } from './shared-kernel/middleware/correlation-id.middleware';
@@ -57,6 +58,7 @@ import { TelemetryInterceptor } from './shared-kernel/observability/telemetry.in
     GstModule,
     IncomeTaxModule,
     TdsModule,
+    RocModule,
   ],
   controllers: [HealthController],
   providers: [
