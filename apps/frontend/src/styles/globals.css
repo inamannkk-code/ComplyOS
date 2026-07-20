@@ -34,11 +34,6 @@
   animation: shimmer 1.6s infinite linear;
 }
 
-.dark .animate-shimmer {
-  background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
-  background-size: 200% 100%;
-}
-
 .animate-float {
   animation: float 4s ease-in-out infinite;
 }
