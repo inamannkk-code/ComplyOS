@@ -18,6 +18,7 @@ import { ClientModule } from './client/client.module';
 import { ContactModule } from './contact/contact.module';
 import { EngagementModule } from './engagement/engagement.module';
 import { TaskModule } from './task/task.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { PrismaService } from './shared-kernel/prisma/prisma.service';
 import { HealthController } from './shared-kernel/health/health.controller';
 import { CorrelationIdMiddleware } from './shared-kernel/middleware/correlation-id.middleware';
@@ -47,6 +48,7 @@ import { TelemetryInterceptor } from './shared-kernel/observability/telemetry.in
     ContactModule,
     EngagementModule,
     TaskModule,
+    CalendarModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -47,6 +47,7 @@ model Tenant {
   contacts             Contact[]
   engagements          Engagement[]
   milestones           Milestone[]
+  meetingRooms         MeetingRoom[]
 
   @@map("tenants")
 }
@@ -95,6 +96,8 @@ model User {
   reviewerTasks     Task[]             @relation("TaskReviewer")
   approverTasks     Task[]             @relation("TaskApprover")
   taskWatchers      TaskWatcher[]
+  organizedEvents   CalendarEvent[]    @relation("EventOrganizer")
+  eventInvitations  EventParticipant[]
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -274,6 +277,7 @@ model Client {
   tasks                  Task[]
   contactAssociations    ClientContactAssociation[]
   engagements            Engagement[]
+  events                 CalendarEvent[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
   filingHistories        FilingHistory[]
@@ -453,18 +457,35 @@ model ChecklistItem {
 }
 
 model CalendarEvent {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId    String   @map("tenant_id") @db.Uuid
-  title       String
-  description String?
-  startTime   DateTime @map("start_time")
-  endTime     DateTime @map("end_time")
-  jobId       String?  @map("job_id") @db.Uuid
-  createdBy   String   @map("created_by") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at")
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  title         String
+  description   String?
+  startTime     DateTime  @map("start_time")
+  endTime       DateTime  @map("end_time")
+  timeZone      String    @default("Asia/Kolkata") @map("time_zone")
+  location      String?
+  meetingLink   String?   @map("meeting_link")
+  type          String    @default("CLIENT_MEETING")
+  status        String    @default("CONFIRMED")
+  notes         String?
+  organizerId   String?   @map("organizer_id") @db.Uuid
+  clientId      String?   @map("client_id") @db.Uuid
+  engagementId  String?   @map("engagement_id") @db.Uuid
+  jobId         String?   @map("job_id") @db.Uuid
+  roomId        String?   @map("room_id") @db.Uuid
+  createdBy     String    @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  job    Job?   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client        Client?            @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  engagement    Engagement?        @relation(fields: [engagementId], references: [id], onDelete: SetNull)
+  job           Job?               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  organizer     User?              @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
+  room          MeetingRoom?       @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  participants  EventParticipant[]
 
   @@index([tenantId, startTime, endTime])
   @@map("calendar_events")
@@ -867,6 +888,7 @@ model Engagement {
   teamLead      User?     @relation("EngagementLead", fields: [teamLeadId], references: [id], onDelete: SetNull)
   milestones    Milestone[]
   tasks         Task[]
+  events        CalendarEvent[]
 
   @@map("engagements")
 }
@@ -915,4 +937,33 @@ model TaskDependency {
 
   @@unique([taskId, requiredTaskId])
   @@map("task_dependencies")
+}
+
+model EventParticipant {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId   String   @map("event_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  email     String
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  event     CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, email])
+  @@map("event_participants")
+}
+
+model MeetingRoom {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  capacity  Int      @default(10)
+  location  String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  events    CalendarEvent[]
+
+  @@map("meeting_rooms")
 }
