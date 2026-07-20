@@ -63,6 +63,13 @@ model Tenant {
   taxRefunds           TaxRefund[]
   itNotices            ItNotice[]
   itDocuments          ItDocument[]
+  tdsDeductors         TdsDeductor[]
+  tdsDeductees         TdsDeductee[]
+  tdsReturns           TdsReturn[]
+  tdsChallans          TdsChallan[]
+  tdsCertificates      TdsCertificate[]
+  tdsNotices           TdsNotice[]
+  tdsDocuments         TdsDocument[]
 
   @@map("tenants")
 }
@@ -122,6 +129,8 @@ model User {
   filedItrReturns     ItrReturn[]        @relation("ItrFiler")
   reviewedItrReturns  ItrReturn[]        @relation("ItrReviewer")
   approvedItrReturns  ItrReturn[]        @relation("ItrApprover")
+  reviewedTdsReturns  TdsReturn[]        @relation("TdsReturnReviewer")
+  approvedTdsReturns  TdsReturn[]        @relation("TdsReturnApprover")
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -304,6 +313,7 @@ model Client {
   complianceEvents       ComplianceEvent[]
   gstRegistrations       GstRegistration[]
   taxpayerProfiles       TaxpayerProfile[]
+  tdsDeductors           TdsDeductor[]
   events                 CalendarEvent[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
@@ -1348,4 +1358,154 @@ model ItDocument {
   itrReturn    ItrReturn? @relation(fields: [itrReturnId], references: [id], onDelete: SetNull)
 
   @@map("it_documents")
+}
+
+model TdsDeductor {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  clientId          String    @map("client_id") @db.Uuid
+  tan               String    @unique @map("tan")
+  pan               String    @map("pan")
+  deductorName      String    @map("deductor_name")
+  deductorType      String    @map("deductor_type")
+  address           String?
+  jurisdiction      String?
+  responsiblePerson String?   @map("responsible_person")
+  contactDetails    String?   @map("contact_details")
+  status            String    @default("ACTIVE")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client            Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  returns             TdsReturn[]
+  challans            TdsChallan[]
+  certificates      TdsCertificate[]
+  notices             TdsNotice[]
+
+  @@map("tds_deductors")
+}
+
+model TdsDeductee {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  name           String
+  pan            String    @map("pan")
+  category       String
+  section        String
+  contactDetails String?   @map("contact_details")
+  bankDetails    String?   @map("bank_details")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tds_deductees")
+}
+
+model TdsChallan {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  deductorId    String    @map("deductor_id") @db.Uuid
+  challanNumber String    @map("challan_number")
+  bsrCode       String    @map("bsr_code")
+  cin           String    @map("cin")
+  depositDate   DateTime  @map("deposit_date") @db.Date
+  amount        Decimal   @map("amount") @db.Decimal(15, 2)
+  interest      Decimal   @default(0) @db.Decimal(15, 2)
+  penalty       Decimal   @default(0) @db.Decimal(15, 2)
+  status        String    @default("PAID")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deductor      TdsDeductor @relation(fields: [deductorId], references: [id], onDelete: Cascade)
+
+  @@unique([deductorId, challanNumber])
+  @@map("tds_challans")
+}
+
+model TdsReturn {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  deductorId           String    @map("deductor_id") @db.Uuid
+  formType             String    @map("form_type")
+  quarter              String    @map("quarter")
+  financialYear        String    @map("financial_year")
+  dueDate              DateTime  @map("due_date") @db.Date
+  filingDate           DateTime? @map("filing_date") @db.Date
+  status               String    @default("PENDING")
+  acknowledgmentNumber String?   @map("acknowledgment_number")
+  reviewerId           String?   @map("reviewer_id") @db.Uuid
+  approverId           String?   @map("approver_id") @db.Uuid
+  notes                String?
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt            DateTime? @map("deleted_at")
+
+  tenant               Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deductor             TdsDeductor @relation(fields: [deductorId], references: [id], onDelete: Cascade)
+  reviewer             User?       @relation("TdsReturnReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  approver             User?       @relation("TdsReturnApprover", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@unique([deductorId, formType, quarter, financialYear])
+  @@map("tds_returns")
+}
+
+model TdsCertificate {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  deductorId     String    @map("deductor_id") @db.Uuid
+  certificateType String   @map("certificate_type")
+  issueDate      DateTime  @map("issue_date") @db.Date
+  downloadStatus String    @default("NOT_DOWNLOADED")
+  deliveryStatus String    @default("NOT_DELIVERED")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deductor       TdsDeductor @relation(fields: [deductorId], references: [id], onDelete: Cascade)
+
+  @@map("tds_certificates")
+}
+
+model TdsNotice {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  deductorId       String    @map("deductor_id") @db.Uuid
+  noticeNumber     String    @map("notice_number")
+  noticeType       String    @map("notice_type")
+  issueDate        DateTime  @map("issue_date") @db.Date
+  dueDate          DateTime  @map("due_date") @db.Date
+  status           String    @default("PENDING")
+  assignedTeam     String?   @map("assigned_team")
+  responseStatus   String    @default("NOT_STARTED")
+  resolutionStatus String?   @map("resolution_status")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  tenant           Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deductor         TdsDeductor @relation(fields: [deductorId], references: [id], onDelete: Cascade)
+
+  @@unique([deductorId, noticeNumber])
+  @@map("tds_notices")
+}
+
+model TdsDocument {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  documentType String   @map("document_type")
+  fileName     String   @map("file_name")
+  fileUrl      String   @map("file_url")
+  fileSize     Int      @map("file_size")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tds_documents")
 }
