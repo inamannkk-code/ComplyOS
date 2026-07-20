@@ -51,6 +51,11 @@ model Tenant {
   complianceEvents     ComplianceEvent[]
   complianceReminderRules ComplianceReminderRule[]
   complianceEscalationRules EscalationRule[]
+  gstRegistrations     GstRegistration[]
+  gstReturns           GstReturn[]
+  gstNotices           GstNotice[]
+  gstPayments          GstPayment[]
+  gstDocuments         GstDocument[]
 
   @@map("tenants")
 }
@@ -104,6 +109,9 @@ model User {
   assignedCompliances ComplianceEvent[] @relation("ComplianceAssignee")
   reviewedCompliances ComplianceEvent[] @relation("ComplianceReviewer")
   approvedCompliances ComplianceEvent[] @relation("ComplianceApprover")
+  filedGstReturns     GstReturn[]        @relation("GstReturnFiler")
+  reviewedGstReturns  GstReturn[]        @relation("GstReturnReviewer")
+  approvedGstReturns  GstReturn[]        @relation("GstReturnApprover")
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -284,6 +292,7 @@ model Client {
   contactAssociations    ClientContactAssociation[]
   engagements            Engagement[]
   complianceEvents       ComplianceEvent[]
+  gstRegistrations       GstRegistration[]
   events                 CalendarEvent[]
   invoices               Invoice[]
   complianceRegs         ComplianceRegistration[]
@@ -1043,4 +1052,130 @@ model EscalationRule {
   complianceEvent   ComplianceEvent @relation(fields: [complianceEventId], references: [id], onDelete: Cascade)
 
   @@map("compliance_escalation_rules")
+}
+
+model GstRegistration {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  clientId            String    @map("client_id") @db.Uuid
+  gstin               String    @unique @map("gstin")
+  tradeName           String    @map("trade_name")
+  legalName           String    @map("legal_name")
+  registrationType    String    @map("registration_type")
+  registrationDate    DateTime  @map("registration_date") @db.Date
+  state               String    @map("state")
+  jurisdiction        String?   @map("jurisdiction")
+  businessType        String    @map("business_type")
+  status              String    @default("ACTIVE")
+  cancellationDate    DateTime? @map("cancellation_date") @db.Date
+  cancellationReason  String?   @map("cancellation_reason")
+  suspensionDate      DateTime? @map("suspension_date") @db.Date
+  suspensionReason    String?   @map("suspension_reason")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client              Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  returns             GstReturn[]
+  payments            GstPayment[]
+  notices             GstNotice[]
+
+  @@map("gst_registrations")
+}
+
+model GstReturn {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  registrationId       String    @map("registration_id") @db.Uuid
+  returnType           String    @map("return_type")
+  financialYear        String    @map("financial_year")
+  filingPeriod         String    @map("filing_period")
+  dueDate              DateTime  @map("due_date") @db.Date
+  filingDate           DateTime? @map("filing_date") @db.Date
+  status               String    @default("PENDING")
+  acknowledgmentNumber String?   @map("acknowledgment_number")
+  filedById            String?   @map("filed_by_id") @db.Uuid
+  reviewerId           String?   @map("reviewer_id") @db.Uuid
+  approverId           String?   @map("approver_id") @db.Uuid
+  notes                String?
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt            DateTime? @map("deleted_at")
+
+  tenant               Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  registration         GstRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  filedBy              User?           @relation("GstReturnFiler", fields: [filedById], references: [id], onDelete: SetNull)
+  reviewer             User?           @relation("GstReturnReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  approver             User?           @relation("GstReturnApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  documents            GstDocument[]
+
+  @@unique([registrationId, returnType, financialYear, filingPeriod])
+  @@map("gst_returns")
+}
+
+model GstNotice {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  registrationId String    @map("registration_id") @db.Uuid
+  noticeNumber   String    @map("notice_number")
+  noticeType     String    @map("notice_type")
+  issueDate      DateTime  @map("issue_date") @db.Date
+  dueDate        DateTime  @map("due_date") @db.Date
+  status         String    @default("PENDING")
+  assignedTeam   String?   @map("assigned_team")
+  responseStatus String    @default("NOT_STARTED")
+  description    String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  registration   GstRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  documents      GstDocument[]
+
+  @@unique([registrationId, noticeNumber])
+  @@map("gst_notices")
+}
+
+model GstPayment {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  registrationId String    @map("registration_id") @db.Uuid
+  taxAmount      Decimal   @map("tax_amount") @db.Decimal(15, 2)
+  interest       Decimal   @default(0) @db.Decimal(15, 2)
+  penalty        Decimal   @default(0) @db.Decimal(15, 2)
+  paymentDate    DateTime  @map("payment_date") @db.Date
+  challanNumber  String    @map("challan_number")
+  status         String    @default("PAID")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  registration   GstRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  documents      GstDocument[]
+
+  @@unique([registrationId, challanNumber])
+  @@map("gst_payments")
+}
+
+model GstDocument {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  documentType   String   @map("document_type")
+  fileName       String   @map("file_name")
+  fileUrl        String   @map("file_url")
+  fileSize       Int      @map("file_size")
+  gstReturnId    String?  @map("gst_return_id") @db.Uuid
+  gstNoticeId    String?  @map("gst_notice_id") @db.Uuid
+  gstPaymentId   String?  @map("gst_payment_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  gstReturn      GstReturn?  @relation(fields: [gstReturnId], references: [id], onDelete: SetNull)
+  gstNotice      GstNotice?  @relation(fields: [gstNoticeId], references: [id], onDelete: SetNull)
+  gstPayment     GstPayment? @relation(fields: [gstPaymentId], references: [id], onDelete: SetNull)
+
+  @@map("gst_documents")
 }
