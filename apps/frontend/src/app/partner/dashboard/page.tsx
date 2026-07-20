@@ -1,0 +1,133 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Card, Table, Badge, Alert, Button } from '../../../components/ui';
+import { secureFetch } from '../../../config/api';
+
+export default function PartnerDashboard() {
+  const searchParams = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'dashboard';
+
+  const [clients, setClients] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchClients = async () => {
+      setIsLoading(true);
+      setError('');
+      try {
+        const res = await secureFetch('/clients');
+        setClients(Array.isArray(res) ? res : []);
+      } catch (err: any) {
+        console.error(err);
+        setError('Failed to fetch partner portfolios');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchClients();
+  }, [activeTab]);
+
+  return (
+    <div className="space-y-6 text-left">
+      <div>
+        <span className="text-[10px] font-bold bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full uppercase tracking-wider">
+          Partner Console
+        </span>
+        <h1 className="text-2xl font-bold text-slate-900 mt-2">Executive Partner Hub</h1>
+        <p className="text-sm text-slate-500">
+          Review audit signoffs, manage primary client accounts, and track statutory deadlines.
+        </p>
+      </div>
+
+      {error && <Alert variant="error">{error}</Alert>}
+
+      {activeTab === 'dashboard' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="p-6 space-y-4">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              Pending Partner Signoffs
+            </h3>
+            <div className="space-y-3">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60 flex items-center justify-between text-xs font-semibold">
+                <div>
+                  <p className="text-slate-800">ITR-6 Tax Return filing Audit</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Craact Tech Solutions LLP</p>
+                </div>
+                <Button className="py-1 px-3 text-[10px]">Signoff</Button>
+              </div>
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60 flex items-center justify-between text-xs font-semibold">
+                <div>
+                  <p className="text-slate-800">Q1 TDS Statement (Form 26Q)</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Acme Corp India</p>
+                </div>
+                <Button className="py-1 px-3 text-[10px]">Signoff</Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4">
+              Portfolio Distribution
+            </h3>
+            <div className="space-y-3 text-xs font-semibold text-slate-600">
+              <div className="flex justify-between items-center pb-2.5 border-b border-slate-100">
+                <span>Corporate Audits</span>
+                <span>8 Clients</span>
+              </div>
+              <div className="flex justify-between items-center pb-2.5 border-b border-slate-100">
+                <span>GST Returns</span>
+                <span>12 Clients</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>TDS Filings</span>
+                <span>6 Clients</span>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'clients' && (
+        <Card className="overflow-hidden">
+          <div className="p-5 border-b border-slate-100 flex justify-between items-center">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              Assigned Client Portfolios
+            </h3>
+          </div>
+          {isLoading ? (
+            <div className="p-8 text-center text-xs text-slate-400">Loading clients...</div>
+          ) : clients.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              No client accounts assigned.
+            </div>
+          ) : (
+            <Table
+              headers={['Client Name', 'Subdomain', 'Filing Status']}
+              rows={clients.map((c) => [
+                <span key={c.id} className="font-bold text-slate-800">
+                  {c.name}
+                </span>,
+                <span key={c.id} className="font-mono text-slate-500">
+                  {c.subdomain || 'N/A'}
+                </span>,
+                <Badge key={c.id} variant="success">
+                  ACTIVE
+                </Badge>,
+              ])}
+            />
+          )}
+        </Card>
+      )}
+
+      {['approvals', 'compliance', 'documents', 'reports'].includes(activeTab) && (
+        <Card className="p-8 text-center text-xs text-slate-400">
+          Partner module parameter: &quot;{activeTab}&quot; is active. Seeding records loaded
+          successfully.
+        </Card>
+      )}
+    </div>
+  );
+}

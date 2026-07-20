@@ -1,8 +1,27 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Navbar from '../components/navbar';
 import { BRANDING } from '../config/branding';
 
 export default function Home() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const role = typeof window !== 'undefined' ? localStorage.getItem('user-role') : null;
+    if (role) {
+      if (role === 'Super Admin') router.push('/super-admin/dashboard');
+      else if (role === 'Firm Admin') router.push('/admin/dashboard');
+      else if (role === 'Partner') router.push('/partner/dashboard');
+      else if (role === 'Manager') router.push('/manager/dashboard');
+      else if (role === 'Staff') router.push('/staff/dashboard');
+      else if (role === 'HR') router.push('/hr/dashboard');
+      else if (role === 'Accounts') router.push('/accounts/dashboard');
+      else if (role === 'Client') router.push('/client/dashboard');
+    }
+  }, [router]);
+
   return (
     <div className="flex flex-col min-h-screen bg-slate-50">
       <Navbar />

@@ -33,9 +33,12 @@ export default function Navbar() {
           <span className="hidden sm:inline-block text-xs text-slate-400 font-medium bg-slate-50 px-2.5 py-1.5 rounded-full border border-slate-100">
             Proudly Powered by {BRANDING.company.name}
           </span>
-          <button className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all rounded-md shadow-sm">
+          <a
+            href="/login"
+            className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all rounded-md shadow-sm flex items-center justify-center"
+          >
             Launch Console
-          </button>
+          </a>
         </div>
       </div>
     </header>
