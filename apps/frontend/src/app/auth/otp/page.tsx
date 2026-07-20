@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Button, Input, Alert } from '../../../components/ui';
 
 export default function OtpPage() {
   const router = useRouter();
@@ -34,35 +35,23 @@ export default function OtpPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-600 rounded-lg">
-            {error}
-          </div>
-        )}
+        {error && <Alert variant="error">{error}</Alert>}
 
-        <div className="text-left">
-          <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
-            Verification Code
-          </label>
-          <input
-            type="text"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-center text-lg font-bold tracking-widest text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:bg-white transition-colors"
-            placeholder="000000"
-            required
-            disabled={isLoading}
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="w-full bg-slate-950 hover:bg-slate-900 active:scale-[0.98] transition-all text-sm font-semibold text-white py-2.5 rounded-lg flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:pointer-events-none"
+        <Input
+          label="Verification Code"
+          type="text"
+          maxLength={6}
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          className="text-center text-lg font-bold tracking-widest"
+          placeholder="000000"
+          required
           disabled={isLoading}
-        >
-          {isLoading ? 'Verifying...' : 'Verify & Continue'}
-        </button>
+        />
+
+        <Button type="submit" className="w-full py-2.5" isLoading={isLoading} disabled={isLoading}>
+          Verify & Continue
+        </Button>
 
         <div className="text-center text-xs text-slate-500">
           Didn't receive the email?{' '}
