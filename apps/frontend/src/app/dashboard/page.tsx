@@ -23,8 +23,20 @@ export default function DashboardPage() {
     setError('');
     try {
       // 1. Fetch layout configuration
-      const layoutRes = await secureFetch('/dashboard/layout');
-      setLayout(layoutRes.layout || []);
+      let fetchedLayout = [];
+      try {
+        const layoutRes = await secureFetch('/dashboard/layout');
+        fetchedLayout = layoutRes.layout || [];
+      } catch (e) {
+        console.warn('No custom dashboard layout found, using default layout: ', e);
+        fetchedLayout = [
+          'kpi_summary',
+          'compliance_status',
+          'filing_deadlines',
+          'activity_timeline',
+        ];
+      }
+      setLayout(fetchedLayout);
 
       // 2. Fetch real counts for KPIs
       const [clients, complianceRes, workflows, reports] = await Promise.all([

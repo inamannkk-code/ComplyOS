@@ -13,6 +13,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const port = this.configService.get('REDIS_PORT');
     this.client = createClient({
       url: `redis://${host}:${port}`,
+      socket: {
+        reconnectStrategy: (retries) => {
+          if (retries > 2) {
+            return false; // Stop retrying and return error
+          }
+          return 500; // retry after 500ms
+        },
+      },
     });
   }
 
