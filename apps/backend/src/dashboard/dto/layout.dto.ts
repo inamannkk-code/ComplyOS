@@ -1,9 +1,8 @@
-import { IsNotEmpty, IsObject } from 'class-validator';
+import { IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class SaveLayoutDto {
-  @ApiProperty({ description: 'JSON object storing positions and sizes of widgets' })
-  @IsObject()
+  @ApiProperty({ description: 'JSON object or array storing positions and sizes of widgets' })
   @IsNotEmpty()
-  layout!: Record<string, any>;
+  layout!: any;
 }
