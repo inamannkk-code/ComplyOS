@@ -36,6 +36,7 @@ import { WinstonLogger } from './shared-kernel/logging/winston-logger';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './shared-kernel/exceptions/http-exception.filter';
 import { TelemetryInterceptor } from './shared-kernel/observability/telemetry.interceptor';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { TelemetryInterceptor } from './shared-kernel/observability/telemetry.in
     CommunicationModule,
     WorkflowModule,
     ReportingModule,
+    AuthModule,
   ],
   controllers: [HealthController],
   providers: [

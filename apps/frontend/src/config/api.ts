@@ -28,8 +28,14 @@ export function sanitizeInput(input: string): string {
 export async function secureFetch(endpoint: string, options: RequestInit = {}) {
   const url = endpoint.startsWith('http') ? endpoint : `${API_CONFIG.baseUrl}${endpoint}`;
 
+  // Read dynamic auth tokens from localStorage in client environment
+  const clientUserId = typeof window !== 'undefined' ? localStorage.getItem('x-user-id') : null;
+  const clientTenantId = typeof window !== 'undefined' ? localStorage.getItem('x-tenant-id') : null;
+
   const headers = {
     ...API_CONFIG.defaultHeaders,
+    ...(clientUserId ? { 'x-user-id': clientUserId } : {}),
+    ...(clientTenantId ? { 'x-tenant-id': clientTenantId } : {}),
     ...(options.headers || {}),
   };
 

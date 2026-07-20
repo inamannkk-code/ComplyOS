@@ -21,10 +21,30 @@ export default function LoginPage() {
     setError('');
     setIsLoading(true);
 
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      // Import secureFetch dynamically or use standard api wrapper
+      const { secureFetch } = await import('../../../config/api');
+      const response = await secureFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+
+      // Save authenticated user profile to local storage
+      localStorage.setItem('x-user-id', response.id);
+      if (response.tenantId) {
+        localStorage.setItem('x-tenant-id', response.tenantId);
+      }
+      localStorage.setItem('user-email', response.email);
+      localStorage.setItem('user-role', response.role);
+      localStorage.setItem('user-name', `${response.firstName} ${response.lastName}`);
+
       router.push('/auth/otp');
-    }, 1200);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || 'Invalid email address or password');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
@@ -28,7 +29,6 @@ const staticPermissions = [
 
 async function main() {
   console.log('Seeding system permissions...');
-
   for (const perm of staticPermissions) {
     await prisma.permission.upsert({
       where: { code: perm.code },
@@ -36,87 +36,337 @@ async function main() {
       create: perm,
     });
   }
-
   console.log('Permissions seeded successfully.');
 
-  // Create a default tenant and superadmin user for local development
-  if (process.env.NODE_ENV !== 'production') {
-    console.log('Seeding local development tenant and user...');
+  // Create system tenant and Super Admin
+  console.log('Seeding Super Admin and system tenant...');
+  const systemTenant = await prisma.tenant.upsert({
+    where: { subdomain: 'system' },
+    update: {},
+    create: {
+      name: 'ComplyOS Platform System',
+      subdomain: 'system',
+      status: 'ACTIVE',
+    },
+  });
 
-    const defaultTenant = await prisma.tenant.upsert({
-      where: { subdomain: 'dev' },
-      update: {},
-      create: {
-        name: 'Dev Consulting Group LLP',
-        subdomain: 'dev',
-        status: 'ACTIVE',
-      },
-    });
-
-    const superAdminRole = await prisma.role.upsert({
-      where: {
-        tenantId_name: {
-          tenantId: defaultTenant.id,
-          name: 'Super Admin',
-        },
-      },
-      update: {},
-      create: {
-        tenantId: defaultTenant.id,
+  const superAdminRole = await prisma.role.upsert({
+    where: {
+      tenantId_name: {
+        tenantId: systemTenant.id,
         name: 'Super Admin',
-        description: 'System Administrator with full access rights',
-        isSystem: true,
       },
-    });
+    },
+    update: {},
+    create: {
+      tenantId: systemTenant.id,
+      name: 'Super Admin',
+      description: 'System Administrator with full access rights',
+      isSystem: true,
+    },
+  });
 
-    // Link all permissions to the superadmin role
-    const allDbPermissions = await prisma.permission.findMany();
-    for (const perm of allDbPermissions) {
-      await prisma.rolePermission.upsert({
-        where: {
-          roleId_permissionId: {
-            roleId: superAdminRole.id,
-            permissionId: perm.id,
-          },
-        },
-        update: {},
-        create: {
+  const allPermissions = await prisma.permission.findMany();
+  for (const perm of allPermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionId: {
           roleId: superAdminRole.id,
           permissionId: perm.id,
         },
-      });
-    }
-
-    const defaultUser = await prisma.user.upsert({
-      where: { email: 'admin@complyos.local' },
+      },
       update: {},
       create: {
-        tenantId: defaultTenant.id,
-        email: 'admin@complyos.local',
-        passwordHash: '$argon2id$v=19$m=65536,t=3,p=4$dev-secret-hash-do-not-use-in-production',
-        firstName: 'System',
-        lastName: 'Admin',
-        status: 'ACTIVE',
+        roleId: superAdminRole.id,
+        permissionId: perm.id,
       },
     });
+  }
 
-    await prisma.userRole.upsert({
+  const defaultPasswordHash = await argon2.hash('Password123!');
+
+  const superAdminUser = await prisma.user.upsert({
+    where: { email: 'superadmin@complyos.com' },
+    update: { passwordHash: defaultPasswordHash },
+    create: {
+      tenantId: systemTenant.id,
+      email: 'superadmin@complyos.com',
+      passwordHash: defaultPasswordHash,
+      firstName: 'Platform',
+      lastName: 'Superadmin',
+      status: 'ACTIVE',
+    },
+  });
+
+  await prisma.userRole.upsert({
+    where: {
+      userId_roleId: {
+        userId: superAdminUser.id,
+        roleId: superAdminRole.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: superAdminUser.id,
+      roleId: superAdminRole.id,
+    },
+  });
+
+  // Create ABC Firm tenant
+  console.log('Seeding ABC Firm tenant...');
+  const abcTenant = await prisma.tenant.upsert({
+    where: { subdomain: 'abc' },
+    update: {},
+    create: {
+      name: 'ABC & Co. Chartered Accountants',
+      subdomain: 'abc',
+      status: 'ACTIVE',
+    },
+  });
+
+  // Create branches
+  console.log('Seeding branches...');
+  const headOffice = await prisma.branch.upsert({
+    where: {
+      tenantId_code: {
+        tenantId: abcTenant.id,
+        code: 'MUM-HO',
+      },
+    },
+    update: {},
+    create: {
+      tenantId: abcTenant.id,
+      name: 'Mumbai Head Office',
+      code: 'MUM-HO',
+      address: 'Mumbai Headquarters Office',
+      status: 'ACTIVE',
+    },
+  });
+
+  await prisma.branch.upsert({
+    where: {
+      tenantId_code: {
+        tenantId: abcTenant.id,
+        code: 'DEL-BO',
+      },
+    },
+    update: {},
+    create: {
+      tenantId: abcTenant.id,
+      name: 'Delhi Branch Office',
+      code: 'DEL-BO',
+      address: 'Delhi Branch Office Suite',
+      status: 'ACTIVE',
+    },
+  });
+
+  // Create departments
+  console.log('Seeding departments...');
+  const depts = [
+    { name: 'Taxation', code: 'TAX' },
+    { name: 'Audit & Assurance', code: 'AUD' },
+    { name: 'Corporate Advisory', code: 'CORP' },
+    { name: 'HR & Admin', code: 'HR' },
+    { name: 'Accounts', code: 'ACCT' },
+    { name: 'External', code: 'EXT' },
+  ];
+
+  for (const dept of depts) {
+    await prisma.department.upsert({
       where: {
-        userId_roleId: {
-          userId: defaultUser.id,
-          roleId: superAdminRole.id,
+        tenantId_code: {
+          tenantId: abcTenant.id,
+          code: dept.code,
+        },
+      },
+      update: { name: dept.name },
+      create: {
+        tenantId: abcTenant.id,
+        name: dept.name,
+        code: dept.code,
+      },
+    });
+  }
+
+  // Create Firm roles in ABC Firm
+  console.log('Seeding ABC Firm roles...');
+  const roleNames = ['Firm Admin', 'Partner', 'Manager', 'Staff', 'HR', 'Accounts', 'Client'];
+  const abcRoles: Record<string, any> = {};
+
+  for (const roleName of roleNames) {
+    const role = await prisma.role.upsert({
+      where: {
+        tenantId_name: {
+          tenantId: abcTenant.id,
+          name: roleName,
         },
       },
       update: {},
       create: {
-        userId: defaultUser.id,
-        roleId: superAdminRole.id,
+        tenantId: abcTenant.id,
+        name: roleName,
+        description: `${roleName} role inside ABC Firm`,
+        isSystem: roleName === 'Firm Admin',
+      },
+    });
+    abcRoles[roleName] = role;
+
+    // Link all permissions to Firm Admin, Partner, Manager roles
+    if (['Firm Admin', 'Partner', 'Manager'].includes(roleName)) {
+      for (const perm of allPermissions) {
+        await prisma.rolePermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId: role.id,
+              permissionId: perm.id,
+            },
+          },
+          update: {},
+          create: {
+            roleId: role.id,
+            permissionId: perm.id,
+          },
+        });
+      }
+    }
+  }
+
+  // Seeding requested demo users
+  console.log('Seeding demo users...');
+  const demoUsers = [
+    {
+      email: 'admin@abcfirm.com',
+      role: 'Firm Admin',
+      firstName: 'John',
+      lastName: 'Doe',
+      designation: 'Managing Partner',
+      departmentCode: 'CORP',
+      rate: 5000,
+    },
+    {
+      email: 'partner@abcfirm.com',
+      role: 'Partner',
+      firstName: 'Alice',
+      lastName: 'Smith',
+      designation: 'Senior Partner',
+      departmentCode: 'TAX',
+      rate: 4500,
+    },
+    {
+      email: 'manager@abcfirm.com',
+      role: 'Manager',
+      firstName: 'Bob',
+      lastName: 'Johnson',
+      designation: 'Audit Manager',
+      departmentCode: 'AUD',
+      rate: 3000,
+    },
+    {
+      email: 'staff1@abcfirm.com',
+      role: 'Staff',
+      firstName: 'Charlie',
+      lastName: 'Brown',
+      designation: 'Audit Associate',
+      departmentCode: 'AUD',
+      rate: 1500,
+    },
+    {
+      email: 'staff2@abcfirm.com',
+      role: 'Staff',
+      firstName: 'Diana',
+      lastName: 'Prince',
+      designation: 'Tax Consultant',
+      departmentCode: 'TAX',
+      rate: 1500,
+    },
+    {
+      email: 'hr@abcfirm.com',
+      role: 'HR',
+      firstName: 'Emma',
+      lastName: 'Watson',
+      designation: 'HR Specialist',
+      departmentCode: 'HR',
+      rate: 2000,
+    },
+    {
+      email: 'accounts@abcfirm.com',
+      role: 'Accounts',
+      firstName: 'Fred',
+      lastName: 'Flintstone',
+      designation: 'Senior Accountant',
+      departmentCode: 'ACCT',
+      rate: 2200,
+    },
+    {
+      email: 'client1@gmail.com',
+      role: 'Client',
+      firstName: 'Jane',
+      lastName: 'Miller',
+      designation: 'Client Contact',
+      departmentCode: 'EXT',
+      rate: 0,
+    },
+  ];
+
+  for (const userDef of demoUsers) {
+    const user = await prisma.user.upsert({
+      where: { email: userDef.email },
+      update: { passwordHash: defaultPasswordHash },
+      create: {
+        tenantId: abcTenant.id,
+        email: userDef.email,
+        passwordHash: defaultPasswordHash,
+        firstName: userDef.firstName,
+        lastName: userDef.lastName,
+        status: 'ACTIVE',
       },
     });
 
-    console.log('Development database seed completed.');
-    console.log('Dev Admin Email: admin@complyos.local');
+    const targetRole = abcRoles[userDef.role];
+    await prisma.userRole.upsert({
+      where: {
+        userId_roleId: {
+          userId: user.id,
+          roleId: targetRole.id,
+        },
+      },
+      update: {},
+      create: {
+        userId: user.id,
+        roleId: targetRole.id,
+      },
+    });
+
+    // Create Employee record for non-clients
+    if (userDef.role !== 'Client') {
+      const empCode = userDef.email.split('@')[0].toUpperCase();
+      await prisma.employee.upsert({
+        where: {
+          tenantId_employeeCode: {
+            tenantId: abcTenant.id,
+            employeeCode: empCode,
+          },
+        },
+        update: {
+          designation: userDef.designation,
+          department: userDef.departmentCode,
+          hourlyBillingRate: userDef.rate,
+        },
+        create: {
+          tenantId: abcTenant.id,
+          userId: user.id,
+          employeeCode: empCode,
+          designation: userDef.designation,
+          department: userDef.departmentCode,
+          hourlyBillingRate: userDef.rate,
+          dateOfJoining: new Date(),
+          branchId: headOffice.id,
+        },
+      });
+    }
   }
+
+  console.log('Seeding complete. Registered and verified all user roles.');
 }
 
 main()

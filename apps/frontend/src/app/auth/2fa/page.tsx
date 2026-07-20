@@ -21,7 +21,7 @@ export default function TwoFactorPage() {
 
     setTimeout(() => {
       setIsLoading(false);
-      router.push('/');
+      router.push('/dashboard');
     }, 1200);
   };
 
