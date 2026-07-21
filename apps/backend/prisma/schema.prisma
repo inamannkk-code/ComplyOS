@@ -105,6 +105,8 @@ model Tenant {
   assignmentMatrices   TaskAssignmentMatrix[]
   folderPermissions    FolderPermission[]
   attendances          Attendance[]
+  integrationConfigs   IntegrationConfig[]
+  systemAuditLogs      SystemAuditLog[]
 
   @@map("tenants")
 }
@@ -170,6 +172,7 @@ model User {
   approvedRocForms    RocFormFiling[]    @relation("RocFormApprover")
   workflowAuditTrails WorkflowAuditTrail[]
   assignmentMatrices  TaskAssignmentMatrix[]
+  systemAuditLogs     SystemAuditLog[]
 
   @@index([tenantId, email])
   @@index([deletedAt])
@@ -2278,4 +2281,37 @@ model Attendance {
   @@unique([tenantId, employeeId, date])
   @@index([tenantId, employeeId])
   @@map("attendances")
+}
+
+model IntegrationConfig {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  serviceName    String   @map("service_name")
+  apiCredentials String   @map("api_credentials")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, serviceName])
+  @@map("integration_configs")
+}
+
+model SystemAuditLog {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  userId          String?  @map("user_id") @db.Uuid
+  action          String
+  resource        String
+  ipAddress       String?  @map("ip_address")
+  userAgent       String?  @map("user_agent")
+  payloadSnapshot Json?    @map("payload_snapshot")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@map("system_audit_logs")
 }

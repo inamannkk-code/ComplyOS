@@ -28,11 +28,13 @@ import { RocModule } from './roc/roc.module';
 import { DmsModule } from './dms/dms.module';
 import { BillingModule } from './billing/billing.module';
 import { CommunicationModule } from './communication/communication.module';
+import { SuperAdminModule } from './super-admin/super-admin.module';
 import { WorkflowModule } from './workflow/workflow.module';
 import { ReportingModule } from './reporting/reporting.module';
 import { PrismaService } from './shared-kernel/prisma/prisma.service';
 import { HealthController } from './shared-kernel/health/health.controller';
 import { CorrelationIdMiddleware } from './shared-kernel/middleware/correlation-id.middleware';
+import { AuditLogMiddleware } from './shared-kernel/middleware/audit-log.middleware';
 import { WinstonLogger } from './shared-kernel/logging/winston-logger';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './shared-kernel/exceptions/http-exception.filter';
@@ -73,6 +75,7 @@ import { AuthModule } from './auth/auth.module';
     WorkflowModule,
     ReportingModule,
     AuthModule,
+    SuperAdminModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -90,6 +93,8 @@ import { AuthModule } from './auth/auth.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(CorrelationIdMiddleware).forRoutes({ path: '*', method: RequestMethod.ALL });
+    consumer
+      .apply(CorrelationIdMiddleware, AuditLogMiddleware)
+      .forRoutes({ path: '*', method: RequestMethod.ALL });
   }
 }

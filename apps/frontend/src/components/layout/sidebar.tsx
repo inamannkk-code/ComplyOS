@@ -24,19 +24,9 @@ const getMenuForRole = (role: string | null) => {
         {
           title: 'System Administration',
           items: [
-            { name: 'Tenant Management', path: '/super-admin/dashboard?tab=tenants', icon: '🏢' },
-            { name: 'Subscriptions', path: '/super-admin/dashboard?tab=subs', icon: '💳' },
-            { name: 'Licenses', path: '/super-admin/dashboard?tab=licenses', icon: '🔑' },
-            { name: 'Organizations', path: '/super-admin/dashboard?tab=orgs', icon: '🏛️' },
-          ],
-        },
-        {
-          title: 'Telemetry & Logs',
-          items: [
-            { name: 'System Health', path: '/super-admin/dashboard?tab=health', icon: '💚' },
-            { name: 'Audit Logs', path: '/super-admin/dashboard?tab=audit', icon: '📝' },
-            { name: 'Support', path: '/super-admin/dashboard?tab=support', icon: '💬' },
-            { name: 'Settings', path: '/super-admin/dashboard?tab=settings', icon: '⚙️' },
+            { name: 'Control Center', path: '/super-admin/dashboard', icon: '🏢' },
+            { name: 'Platform Metrics', path: '/super-admin/dashboard', icon: '📊' },
+            { name: 'Global Audit Trail', path: '/super-admin/dashboard', icon: '📝' },
           ],
         },
       ];
@@ -65,8 +55,8 @@ const getMenuForRole = (role: string | null) => {
           title: 'Firm Controls',
           items: [
             { name: 'HR', path: '/dashboard/hris', icon: '👥' },
-            { name: 'Finance', path: '/admin/dashboard?tab=finance', icon: '🧾' },
-            { name: 'Settings', path: '/admin/dashboard?tab=settings', icon: '⚙️' },
+            { name: 'Finance', path: '/dashboard/finance', icon: '🧾' },
+            { name: 'Integrations', path: '/dashboard/integrations', icon: '🔌' },
           ],
         },
       ];

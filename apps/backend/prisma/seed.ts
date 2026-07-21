@@ -28,6 +28,14 @@ const staticPermissions = [
 ];
 
 async function main() {
+  console.log('Cleaning up existing transactional records...');
+  await prisma.payment.deleteMany().catch(() => {});
+  await prisma.invoice.deleteMany().catch(() => {});
+  await prisma.document.deleteMany().catch(() => {});
+  await prisma.attendance.deleteMany().catch(() => {});
+  await prisma.integrationConfig.deleteMany().catch(() => {});
+  await prisma.systemAuditLog.deleteMany().catch(() => {});
+
   console.log('Seeding system permissions...');
   for (const perm of staticPermissions) {
     await prisma.permission.upsert({
@@ -646,6 +654,84 @@ async function main() {
         category: 'REGISTRATION_FILES',
         status: 'APPROVED',
         ocrExtractedText: 'EXTRACTED REGULATOR GSTIN: 27ABCDE1234F1Z5. STATE CODE: MH.',
+      },
+    });
+  }
+
+  // Seed financial Invoices
+  console.log('Seeding financial invoices and payments...');
+  if (clientLLP) {
+    const inv1 = await prisma.invoice.create({
+      data: {
+        tenantId: abcTenant.id,
+        clientId: clientLLP.id,
+        invoiceNumber: 'INV-2026-0001',
+        status: 'PAID',
+        issueDate: new Date('2026-07-01'),
+        dueDate: new Date('2026-07-15'),
+        subtotal: 15000.0,
+        taxTotal: 2700.0,
+        total: 17700.0,
+        balanceDue: 0.0,
+      },
+    });
+
+    await prisma.payment.create({
+      data: {
+        tenantId: abcTenant.id,
+        invoiceId: inv1.id,
+        amount: 17700.0,
+        paymentDate: new Date('2026-07-02'),
+        paymentMethod: 'RAZORPAY',
+        transactionReference: 'pay_seeded_rzp_01',
+      },
+    });
+
+    await prisma.invoice.create({
+      data: {
+        tenantId: abcTenant.id,
+        clientId: clientLLP.id,
+        invoiceNumber: 'INV-2026-0002',
+        status: 'ISSUED',
+        issueDate: new Date('2026-07-15'),
+        dueDate: new Date('2026-08-15'),
+        subtotal: 8000.0,
+        taxTotal: 1440.0,
+        total: 9440.0,
+        balanceDue: 9440.0,
+      },
+    });
+  }
+
+  // Seed Integration configurations
+  console.log('Seeding third-party connectors configuration mappings...');
+  const services = ['TALLY', 'ZOHO_BOOKS', 'RAZORPAY', 'WHATSAPP_BIZ'];
+  for (const s of services) {
+    await prisma.integrationConfig.create({
+      data: {
+        tenantId: abcTenant.id,
+        serviceName: s,
+        apiCredentials: JSON.stringify({ token: 'sample_connect_token_keys_secret' }),
+        isActive: s === 'RAZORPAY',
+      },
+    });
+  }
+
+  // Seed System Audit Logs
+  console.log('Seeding system audit logs stream...');
+  const firstUser = await prisma.user.findFirst({
+    where: { tenantId: abcTenant.id },
+  });
+  if (firstUser) {
+    await prisma.systemAuditLog.create({
+      data: {
+        tenantId: abcTenant.id,
+        userId: firstUser.id,
+        action: 'POST',
+        resource: '/api/v1/compliance/tasks',
+        ipAddress: '127.0.0.1',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+        payloadSnapshot: { formName: 'GSTR-1', dueDate: '2026-08-11' },
       },
     });
   }
