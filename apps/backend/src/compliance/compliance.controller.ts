@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Query, Headers, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  Headers,
+  Param,
+  BadRequestException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import { ComplianceService } from './compliance.service';
 import { NoticeIngestDto } from './dto/notice-ingest.dto';
@@ -104,5 +113,19 @@ export class ComplianceController {
       body.filingPeriodId,
       new Date(body.extendedDueDate),
     );
+  }
+
+  @Post('tasks/:id/attach')
+  @ApiOperation({ summary: 'Attach a working paper and auto-transition state' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  @ApiHeader({ name: 'x-user-id', required: false })
+  async attach(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Headers('x-user-id') userIdHeader: string,
+    @Param('id') id: string,
+  ) {
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    const userId = userIdHeader || '26602014-66d8-4c6a-8c2d-577326212356';
+    return this.complianceService.attachDocumentAndTransition(tenantId, id, userId);
   }
 }

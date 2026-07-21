@@ -63,6 +63,24 @@ export class ComplianceService {
     });
   }
 
+  async attachDocumentAndTransition(tenantId: string, taskId: string, userId: string) {
+    const task = await this.prisma.complianceTask.findFirst({
+      where: { id: taskId, tenantId },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Compliance task not found');
+    }
+
+    if (task.status !== 'DOCUMENT_AWAITING') {
+      throw new BadRequestException(
+        `Auto-transition only triggers when status is DOCUMENT_AWAITING. Current status is ${task.status}`,
+      );
+    }
+
+    return this.transitionTaskStatus(tenantId, taskId, userId, 'PROCESSING');
+  }
+
   async compileFilingTasks(tenantId: string, filingPeriodId: string) {
     const period = await this.prisma.filingPeriod.findFirst({
       where: { id: filingPeriodId, tenantId },
