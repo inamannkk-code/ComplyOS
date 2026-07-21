@@ -9,13 +9,16 @@ import {
   Query,
   Headers,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiHeader } from '@nestjs/swagger';
 import { ClientService } from './client.service';
 import { CreateClientDto, UpdateClientDto } from './dto/client.dto';
+import { AccessControlGuard } from '../shared-kernel/guards/access-control.guard';
 
 @ApiTags('Client Management')
 @Controller('clients')
+@UseGuards(AccessControlGuard)
 export class ClientController {
   constructor(private readonly clientService: ClientService) {}
 
