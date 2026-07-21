@@ -69,6 +69,14 @@ export class DocumentController {
     return this.documentService.create(tenantId, userId, dto);
   }
 
+  @Get('search')
+  @ApiOperation({ summary: 'Perform full-text search across document metadata and OCR content' })
+  @ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })
+  async search(@Headers('x-tenant-id') tenantIdHeader: string | undefined, @Query('q') q: string) {
+    const tenantId = this.getTenantId(tenantIdHeader);
+    return this.documentService.search(tenantId, q || '');
+  }
+
   @Get('documents')
   @ApiOperation({ summary: 'List metadata files matching search filters' })
   @ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })

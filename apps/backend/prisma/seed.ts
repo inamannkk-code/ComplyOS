@@ -351,6 +351,10 @@ async function main() {
           designation: userDef.designation,
           department: userDef.departmentCode,
           hourlyBillingRate: userDef.rate,
+          ctc: userDef.rate * 12 * 100,
+          panNumber: 'ABCDE' + Math.floor(1000 + Math.random() * 9000) + 'F',
+          aadhaarHash: '728399120938' + empCode,
+          status: 'ACTIVE',
         },
         create: {
           tenantId: abcTenant.id,
@@ -359,6 +363,11 @@ async function main() {
           designation: userDef.designation,
           department: userDef.departmentCode,
           hourlyBillingRate: userDef.rate,
+          ctc: userDef.rate * 12 * 100,
+          panNumber: 'ABCDE' + Math.floor(1000 + Math.random() * 9000) + 'F',
+          aadhaarHash: '728399120938' + empCode,
+          status: 'ACTIVE',
+          bankAccountDetails: { bank: 'HDFC Bank', account: '5010023984920' },
           dateOfJoining: new Date(),
           branchId: headOffice.id,
         },
@@ -554,6 +563,91 @@ async function main() {
         },
       });
     }
+  }
+
+  // Seed mock daily attendance logs for July 2026
+  console.log('Seeding daily attendance logs for July 2026...');
+  const seededEmployees = await prisma.employee.findMany({
+    where: { tenantId: abcTenant.id, deletedAt: null },
+  });
+
+  for (const emp of seededEmployees) {
+    const dates = [
+      new Date('2026-07-01'),
+      new Date('2026-07-02'),
+      new Date('2026-07-03'),
+      new Date('2026-07-06'),
+      new Date('2026-07-07'),
+      new Date('2026-07-08'),
+      new Date('2026-07-09'),
+      new Date('2026-07-10'),
+    ];
+
+    for (const d of dates) {
+      // Randomize status slightly to show audit deductions
+      const rand = Math.random();
+      const status = rand > 0.9 ? 'ABSENT' : rand > 0.8 ? 'HALF_DAY' : 'PRESENT';
+      const checkIn =
+        status === 'PRESENT' ? new Date(`${d.toISOString().split('T')[0]}T09:00:00.000Z`) : null;
+      const checkOut =
+        status === 'PRESENT' ? new Date(`${d.toISOString().split('T')[0]}T18:00:00.000Z`) : null;
+
+      await prisma.attendance.upsert({
+        where: {
+          tenantId_employeeId_date: {
+            tenantId: abcTenant.id,
+            employeeId: emp.id,
+            date: d,
+          },
+        },
+        update: {},
+        create: {
+          tenantId: abcTenant.id,
+          employeeId: emp.id,
+          date: d,
+          status,
+          checkInTime: checkIn,
+          checkOutTime: checkOut,
+        },
+      });
+    }
+  }
+
+  // Seed mock documents inside DMS for OCR testing
+  console.log('Seeding mock documents for OCR...');
+  const clientLLP = seededClients.find((c) => c.legalName.includes('LLP'));
+  if (clientLLP) {
+    await prisma.document.create({
+      data: {
+        tenantId: abcTenant.id,
+        clientId: clientLLP.id,
+        fileName: 'PAN_CARD_CRAACT.pdf',
+        originalName: 'PAN_CARD_CRAACT.pdf',
+        fileSizeBytes: BigInt(125000),
+        mimeType: 'application/pdf',
+        s3Key: 'dms/pan_card_craact_1784.pdf',
+        folderPath: 'Root',
+        category: 'TAX_FILES',
+        status: 'APPROVED',
+        ocrExtractedText: 'EXTRACTED INDIVIDUAL PAN: ABCDE1234F. TAXPAYER: John Doe.',
+      },
+    });
+
+    await prisma.document.create({
+      data: {
+        tenantId: abcTenant.id,
+        clientId: clientLLP.id,
+        fileName: 'GSTIN_REGISTRATION_LLP.pdf',
+        originalName: 'GSTIN_REGISTRATION_LLP.pdf',
+        fileSizeBytes: BigInt(450000),
+        mimeType: 'application/pdf',
+        s3Key: 'dms/gstin_registration_llp_453.pdf',
+        folderPath: 'Root',
+        category: 'REGISTRATION_FILES',
+        status: 'APPROVED',
+        ocrExtractedText: 'EXTRACTED REGULATOR GSTIN: 27ABCDE1234F1Z5. STATE CODE: MH.',
+      },
+    });
   }
 
   console.log('Seeding complete. Registered and verified all user roles.');

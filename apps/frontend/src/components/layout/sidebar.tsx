@@ -57,14 +57,14 @@ const getMenuForRole = (role: string | null) => {
             { name: 'Compliance', path: '/admin/dashboard?tab=compliance', icon: '📋' },
             { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
             { name: 'Tasks', path: '/admin/dashboard?tab=tasks', icon: '⚡' },
-            { name: 'Documents', path: '/admin/dashboard?tab=documents', icon: '📁' },
+            { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
             { name: 'Reports', path: '/admin/dashboard?tab=reports', icon: '📊' },
           ],
         },
         {
           title: 'Firm Controls',
           items: [
-            { name: 'HR', path: '/admin/dashboard?tab=hr', icon: '👥' },
+            { name: 'HR', path: '/dashboard/hris', icon: '👥' },
             { name: 'Finance', path: '/admin/dashboard?tab=finance', icon: '🧾' },
             { name: 'Settings', path: '/admin/dashboard?tab=settings', icon: '⚙️' },
           ],
@@ -86,7 +86,7 @@ const getMenuForRole = (role: string | null) => {
           items: [
             { name: 'Compliance', path: '/partner/dashboard?tab=compliance', icon: '📋' },
             { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
-            { name: 'Documents', path: '/partner/dashboard?tab=documents', icon: '📁' },
+            { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
             { name: 'Reports', path: '/partner/dashboard?tab=reports', icon: '📊' },
           ],
         },
@@ -126,9 +126,9 @@ const getMenuForRole = (role: string | null) => {
         {
           title: 'Timesheets & Files',
           items: [
-            { name: 'Attendance', path: '/staff/dashboard?tab=attendance', icon: '📅' },
+            { name: 'Attendance', path: '/dashboard/hris', icon: '📅' },
             { name: 'Leave', path: '/staff/dashboard?tab=leave', icon: '🚪' },
-            { name: 'Documents', path: '/staff/dashboard?tab=documents', icon: '📁' },
+            { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
           ],
         },
       ];
@@ -139,16 +139,16 @@ const getMenuForRole = (role: string | null) => {
           title: 'Human Resources',
           items: [
             { name: 'Dashboard', path: '/hr/dashboard', icon: '🏠' },
-            { name: 'Employees', path: '/hr/dashboard?tab=employees', icon: '👥' },
+            { name: 'Employees', path: '/dashboard/hris', icon: '👥' },
           ],
         },
         {
           title: 'Tracking & Payouts',
           items: [
-            { name: 'Attendance', path: '/hr/dashboard?tab=attendance', icon: '📅' },
+            { name: 'Attendance', path: '/dashboard/hris', icon: '📅' },
             { name: 'Leave', path: '/hr/dashboard?tab=leave', icon: '🚪' },
             { name: 'Recruitment', path: '/hr/dashboard?tab=recruitment', icon: '🤝' },
-            { name: 'Payroll', path: '/hr/dashboard?tab=payroll', icon: '🧾' },
+            { name: 'Payroll', path: '/dashboard/hris', icon: '🧾' },
           ],
         },
       ];
@@ -162,7 +162,7 @@ const getMenuForRole = (role: string | null) => {
             { name: 'Expenses', path: '/accounts/dashboard?tab=expenses', icon: '💸' },
             { name: 'Invoices', path: '/accounts/dashboard?tab=invoices', icon: '🧾' },
             { name: 'Payments', path: '/accounts/dashboard?tab=payments', icon: '💳' },
-            { name: 'Payroll', path: '/accounts/dashboard?tab=payroll', icon: '📊' },
+            { name: 'Payroll', path: '/dashboard/hris', icon: '📊' },
           ],
         },
       ];
@@ -174,7 +174,7 @@ const getMenuForRole = (role: string | null) => {
           items: [
             { name: 'Dashboard', path: '/client/dashboard', icon: '🏠' },
             { name: 'My Compliance', path: '/client/dashboard?tab=compliance', icon: '📋' },
-            { name: 'Documents', path: '/client/dashboard?tab=documents', icon: '📁' },
+            { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
           ],
         },
         {

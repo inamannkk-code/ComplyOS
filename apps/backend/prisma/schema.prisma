@@ -103,6 +103,8 @@ model Tenant {
   statutoryNotices     StatutoryNotice[]
   workflowAuditTrails  WorkflowAuditTrail[]
   assignmentMatrices   TaskAssignmentMatrix[]
+  folderPermissions    FolderPermission[]
+  attendances          Attendance[]
 
   @@map("tenants")
 }
@@ -192,10 +194,16 @@ model Employee {
   deletedAt          DateTime? @map("deleted_at")
   deletedBy          String?   @map("deleted_by") @db.Uuid
   branchId           String?   @map("branch_id") @db.Uuid
+  panNumber          String?   @map("pan_number")
+  aadhaarHash        String?   @map("aadhaar_hash")
+  bankAccountDetails Json?     @map("bank_account_details")
+  ctc                Decimal?  @map("ctc") @db.Decimal(12, 2)
+  status             String    @default("ACTIVE") @map("status")
 
-  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch      Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  attendances Attendance[]
 
   @@unique([tenantId, employeeCode])
   @@map("employees")
@@ -2236,4 +2244,38 @@ model StatutoryNotice {
   @@unique([tenantId, noticeNumber])
   @@index([tenantId, clientId])
   @@map("statutory_notices")
+}
+
+model FolderPermission {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  folderPath String   @map("folder_path")
+  roleName   String   @map("role_name")
+  canRead    Boolean  @default(true) @map("can_read")
+  canWrite   Boolean  @default(true) @map("can_write")
+  canDelete  Boolean  @default(false) @map("can_delete")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, folderPath, roleName])
+  @@map("folder_permissions")
+}
+
+model Attendance {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  date         DateTime  @db.Date
+  checkInTime  DateTime? @map("check_in_time")
+  checkOutTime DateTime? @map("check_out_time")
+  status       String    @default("PRESENT") // PRESENT, ABSENT, HALF_DAY, LEAVE
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, date])
+  @@index([tenantId, employeeId])
+  @@map("attendances")
 }

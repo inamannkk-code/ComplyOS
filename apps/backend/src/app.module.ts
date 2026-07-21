@@ -20,6 +20,7 @@ import { EngagementModule } from './engagement/engagement.module';
 import { TaskModule } from './task/task.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { ComplianceModule } from './compliance/compliance.module';
+import { HrisModule } from './hris/hris.module';
 import { GstModule } from './gst/gst.module';
 import { IncomeTaxModule } from './incometax/incometax.module';
 import { TdsModule } from './tds/tds.module';
@@ -61,6 +62,7 @@ import { AuthModule } from './auth/auth.module';
     TaskModule,
     CalendarModule,
     ComplianceModule,
+    HrisModule,
     GstModule,
     IncomeTaxModule,
     TdsModule,
