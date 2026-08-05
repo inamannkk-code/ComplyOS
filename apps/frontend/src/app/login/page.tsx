@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { Button, Input, Alert, Card } from '../../components/ui';
 import { secureFetch } from '../../config/api';
 
+import Image from 'next/image';
+import { BRANDING } from '../../config/branding';
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -28,7 +31,6 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      // Store credentials in localStorage
       localStorage.setItem('x-user-id', response.id);
       if (response.tenantId) {
         localStorage.setItem('x-tenant-id', response.tenantId);
@@ -37,7 +39,6 @@ export default function LoginPage() {
       localStorage.setItem('user-role', response.role);
       localStorage.setItem('user-name', `${response.firstName} ${response.lastName}`);
 
-      // Perform role redirection mapping
       const role = response.role;
       if (role === 'Super Admin') {
         router.push('/super-admin/dashboard');
@@ -67,15 +68,23 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-left">
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-left">
       <Card className="p-8 max-w-md w-full border border-slate-200/80 shadow-lg space-y-6 bg-white">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 bg-slate-900 text-white rounded-2xl mx-auto flex items-center justify-center font-bold text-xl">
-            C
+        <div className="text-center space-y-2 pb-4 border-b border-slate-100 flex flex-col items-center">
+          <div className="w-12 h-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-white flex items-center justify-center mb-1">
+            <Image
+              src={BRANDING.theme.logoUrl}
+              alt={BRANDING.appName}
+              width={48}
+              height={48}
+              className="object-contain"
+              priority
+            />
           </div>
-          <h2 className="text-xl font-bold text-slate-900">Welcome to ComplyOS</h2>
-          <p className="text-xs text-slate-500">
-            Sign in with your corporate credential to launch console
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{BRANDING.appName}</h2>
+          <p className="text-xs font-semibold text-blue-600">{BRANDING.tagline}</p>
+          <p className="text-[11px] font-semibold text-slate-400 mt-1">
+            {BRANDING.company.attribution}
           </p>
         </div>
 
@@ -129,8 +138,8 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <div className="text-center text-[10px] text-slate-400">
-          Secure, encrypted multi-tenant audit pipelines.
+        <div className="text-center text-[10px] font-semibold text-slate-400 border-t border-slate-100 pt-4">
+          {BRANDING.company.attribution}
         </div>
       </Card>
     </div>

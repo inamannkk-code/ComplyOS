@@ -3,6 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 
+import Image from 'next/image';
+import { BRANDING } from '../../../config/branding';
+
 export default function DevRoutesPage() {
   const routesList = [
     {
@@ -97,16 +100,28 @@ export default function DevRoutesPage() {
       <div className="max-w-5xl mx-auto space-y-8">
         {/* Header Banner */}
         <div className="bg-white border border-slate-200/80 p-8 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-bold bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full uppercase tracking-wider">
-              Developer Controls
-            </span>
-            <h1 className="text-2xl font-bold text-slate-900 mt-2">
-              Active Sitemap & Developer Navigation
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Direct index mapping all frontend page files, access categories, and layouts.
-            </p>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-white flex items-center justify-center">
+              <Image
+                src={BRANDING.theme.logoUrl}
+                alt={BRANDING.appName}
+                width={48}
+                height={48}
+                className="object-contain"
+              />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold text-slate-900">{BRANDING.appName}</h1>
+                <span className="text-[10px] font-bold bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  Documentation & Route Matrix
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-blue-600 mt-0.5">{BRANDING.tagline}</p>
+              <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+                {BRANDING.company.attribution}
+              </p>
+            </div>
           </div>
           <Link
             href="/dashboard"

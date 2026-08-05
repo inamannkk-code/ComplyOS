@@ -20,7 +20,10 @@ export class AuditLogMiddleware implements NestMiddleware {
       const userAgent = req.headers['user-agent'] || null;
 
       // Filter out passwords and keys before snapshotting
-      let snapshot = { ...req.body };
+      let snapshot = {
+        ...req.body,
+        _attribution: 'Product of Craact Technologies (OPC) Private Limited',
+      };
       if (snapshot.password) snapshot.password = '[REDACTED]';
       if (snapshot.passwordHash) snapshot.passwordHash = '[REDACTED]';
       if (snapshot.apiCredentials) snapshot.apiCredentials = '[REDACTED]';

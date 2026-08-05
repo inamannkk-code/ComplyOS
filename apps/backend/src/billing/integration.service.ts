@@ -59,6 +59,8 @@ export class IntegrationService {
     // Format vouchers mapped to standard Tally sales voucher structures
     return invoices.map((inv) => ({
       VOUCHER: {
+        SYSTEM_ATTRIBUTION: 'Product of Craact Technologies (OPC) Private Limited',
+        SOFTWARE: 'ComplyOS - Compliance. Simplified.',
         DATE: inv.issueDate.toISOString().split('T')[0],
         VOUCHERNUMBER: inv.invoiceNumber,
         VOUCHERTYPE: 'Sales',

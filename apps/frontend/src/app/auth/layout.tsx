@@ -44,8 +44,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-slate-400">
-          &copy; {new Date().getFullYear()} {BRANDING.appName}. All rights reserved.
+        <div className="relative z-10 text-xs text-slate-400 font-medium">
+          <p>
+            {BRANDING.company.copyright} {BRANDING.company.rights}
+          </p>
+          <p className="mt-1 font-semibold text-slate-600">{BRANDING.company.attribution}</p>
         </div>
       </div>
 
@@ -64,10 +67,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         {/* Corporate branding required footer */}
-        <div className="w-full max-w-md mx-auto text-center mt-8 relative z-10">
-          <p className="text-xs text-slate-400 font-medium">Powered by</p>
-          <p className="text-sm font-semibold text-slate-800 mt-0.5">{BRANDING.company.name}</p>
-          <p className="text-xs text-slate-400">Creators of Enterprise Business Software</p>
+        <div className="w-full max-w-md mx-auto text-center mt-8 relative z-10 space-y-0.5">
+          <p className="text-xs font-semibold text-slate-800">{BRANDING.company.attribution}</p>
+          <p className="text-[11px] text-slate-400">{BRANDING.company.copyright}</p>
         </div>
       </div>
     </div>

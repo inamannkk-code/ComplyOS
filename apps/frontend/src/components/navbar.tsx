@@ -30,8 +30,8 @@ export default function Navbar() {
           </nav>
         </div>
         <div className="flex items-center gap-4">
-          <span className="hidden sm:inline-block text-xs text-slate-400 font-medium bg-slate-50 px-2.5 py-1.5 rounded-full border border-slate-100">
-            Proudly Powered by {BRANDING.company.name}
+          <span className="hidden sm:inline-block text-xs text-slate-500 font-semibold bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
+            {BRANDING.company.shortAttribution}
           </span>
           <a
             href="/login"

@@ -5,6 +5,10 @@ export const BRANDING = {
   company: {
     name: 'Craact Technologies (OPC) Private Limited',
     website: 'https://craact.com',
+    attribution: 'Product of Craact Technologies (OPC) Private Limited',
+    shortAttribution: 'Powered by Craact Technologies (OPC) Private Limited',
+    copyright: '© 2026 Craact Technologies (OPC) Private Limited.',
+    rights: 'All Rights Reserved.',
   },
   seo: {
     title: 'ComplyOS | Compliance. Simplified.',

@@ -67,7 +67,7 @@ export class FinanceService {
   }
 
   async getInvoices(tenantId: string) {
-    return this.prisma.invoice.findMany({
+    const list = await this.prisma.invoice.findMany({
       where: { tenantId, deletedAt: null },
       include: {
         client: true,
@@ -75,6 +75,12 @@ export class FinanceService {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    return list.map((inv) => ({
+      ...inv,
+      attribution: 'Product of Craact Technologies (OPC) Private Limited',
+      systemPlatform: 'ComplyOS | Compliance. Simplified.',
+    }));
   }
 
   async getProfitabilityMetrics(tenantId: string) {

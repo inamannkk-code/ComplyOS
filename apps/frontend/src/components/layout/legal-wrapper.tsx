@@ -69,9 +69,11 @@ export default function LegalWrapper({ children }: { children: React.ReactNode }
       </div>
 
       {/* Footer copyright */}
-      <footer className="max-w-4xl w-full mx-auto text-center border-t border-slate-200/60 pt-6 mt-12 text-[10px] font-semibold text-slate-400">
-        <p>&copy; 2026 {BRANDING.company.name}. All Rights Reserved.</p>
-        <p className="mt-0.5">Creators of Enterprise Business Software</p>
+      <footer className="max-w-4xl w-full mx-auto text-center border-t border-slate-200/60 pt-6 mt-12 text-xs text-slate-400 space-y-1">
+        <p className="font-semibold text-slate-700">{BRANDING.company.attribution}</p>
+        <p className="text-[11px]">
+          {BRANDING.company.copyright} {BRANDING.company.rights}
+        </p>
       </footer>
     </div>
   );

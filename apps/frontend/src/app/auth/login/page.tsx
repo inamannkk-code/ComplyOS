@@ -4,6 +4,9 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Alert } from '../../../components/ui';
 
+import Image from 'next/image';
+import { BRANDING } from '../../../config/branding';
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -22,14 +25,12 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // Import secureFetch dynamically or use standard api wrapper
       const { secureFetch } = await import('../../../config/api');
       const response = await secureFetch('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
 
-      // Save authenticated user profile to local storage
       localStorage.setItem('x-user-id', response.id);
       if (response.tenantId) {
         localStorage.setItem('x-tenant-id', response.tenantId);
@@ -49,9 +50,30 @@ export default function LoginPage() {
 
   return (
     <div>
+      {/* Branding Header Block */}
+      <div className="flex flex-col items-center justify-center mb-6 text-center space-y-2 pb-4 border-b border-slate-100">
+        <div className="w-12 h-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-white flex items-center justify-center">
+          <Image
+            src={BRANDING.theme.logoUrl}
+            alt={BRANDING.appName}
+            width={48}
+            height={48}
+            className="object-contain"
+            priority
+          />
+        </div>
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{BRANDING.appName}</h2>
+          <p className="text-xs font-semibold text-blue-600 mt-0.5">{BRANDING.tagline}</p>
+        </div>
+        <p className="text-[11px] font-semibold text-slate-400">{BRANDING.company.attribution}</p>
+      </div>
+
       <div className="mb-6 text-left">
-        <h3 className="text-xl font-bold text-slate-900 mb-1">Welcome back</h3>
-        <p className="text-xs text-slate-500">Sign in to your ComplyOS account to continue</p>
+        <h3 className="text-lg font-bold text-slate-900 mb-0.5">Welcome Back</h3>
+        <p className="text-xs text-slate-500">
+          Sign in to your account to launch workspace console
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">

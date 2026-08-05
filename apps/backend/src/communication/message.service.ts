@@ -54,12 +54,19 @@ export class MessageService {
       throw new NotFoundException(`Conversation with ID ${dto.conversationId} not found`);
     }
 
+    let messageBody = dto.body;
+    const attributionFooter =
+      '\n\n---\nComplyOS | Compliance. Simplified.\nProduct of Craact Technologies (OPC) Private Limited';
+
     if (dto.channel === 'EMAIL') {
       if (dto.senderEmail && !isValidEmail(dto.senderEmail)) {
         throw new BadRequestException(`Sender email '${dto.senderEmail}' format is invalid`);
       }
       if (dto.recipientEmail && !isValidEmail(dto.recipientEmail)) {
         throw new BadRequestException(`Recipient email '${dto.recipientEmail}' format is invalid`);
+      }
+      if (!messageBody.includes('Craact Technologies')) {
+        messageBody += attributionFooter;
       }
     }
 
@@ -71,7 +78,7 @@ export class MessageService {
         senderEmail: dto.senderEmail,
         recipientEmail: dto.recipientEmail,
         channel: dto.channel,
-        body: dto.body,
+        body: messageBody,
         direction: dto.direction,
         status: 'DELIVERED',
       },
