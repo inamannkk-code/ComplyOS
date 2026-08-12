@@ -128,4 +128,24 @@ export class ComplianceController {
     const userId = userIdHeader || '26602014-66d8-4c6a-8c2d-577326212356';
     return this.complianceService.attachDocumentAndTransition(tenantId, id, userId);
   }
+
+  @Post('tasks')
+  @ApiOperation({ summary: 'Create new statutory compliance filing task' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  async createComplianceTask(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Body()
+    body: { clientId: string; statutoryMasterId?: string; dueDate: string; status?: string },
+  ) {
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    if (!body.clientId || !body.dueDate) {
+      throw new BadRequestException('clientId and dueDate parameters are required');
+    }
+    return this.complianceService.createComplianceTask(tenantId, {
+      clientId: body.clientId,
+      statutoryMasterId: body.statutoryMasterId,
+      dueDate: new Date(body.dueDate),
+      status: body.status,
+    });
+  }
 }

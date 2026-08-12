@@ -290,4 +290,76 @@ export class ComplianceService {
       count: updatedTasks.length,
     };
   }
+
+  async createComplianceTask(
+    tenantId: string,
+    data: {
+      clientId: string;
+      formName?: string;
+      statutoryMasterId?: string;
+      dueDate: Date;
+      status?: string;
+    },
+  ) {
+    const client = await this.prisma.client.findFirst({
+      where: { id: data.clientId, tenantId, deletedAt: null },
+    });
+    if (!client) {
+      throw new NotFoundException(`Client account with ID ${data.clientId} not found`);
+    }
+
+    let filingPeriod = await this.prisma.filingPeriod.findFirst({
+      where: { tenantId },
+    });
+
+    if (!filingPeriod) {
+      filingPeriod = await this.prisma.filingPeriod.create({
+        data: {
+          tenantId,
+          name: 'FY 2026-27 Q1',
+          startDate: new Date('2026-04-01'),
+          endDate: new Date('2026-06-30'),
+        },
+      });
+    }
+
+    let statutoryMaster = null;
+    if (data.statutoryMasterId) {
+      statutoryMaster = await this.prisma.statutoryMaster.findFirst({
+        where: { id: data.statutoryMasterId },
+      });
+    }
+
+    if (!statutoryMaster) {
+      statutoryMaster = await this.prisma.statutoryMaster.findFirst();
+      if (!statutoryMaster) {
+        statutoryMaster = await this.prisma.statutoryMaster.create({
+          data: {
+            code: 'GSTR3B_DEFAULT',
+            name: 'GST Return 3B',
+            actName: 'GST Act',
+            formName: 'GSTR-3B',
+          },
+        });
+      }
+    }
+
+    const taskFormName = data.formName || statutoryMaster.formName || 'GSTR-3B';
+
+    return this.prisma.complianceTask.create({
+      data: {
+        tenantId,
+        clientId: data.clientId,
+        statutoryMasterId: statutoryMaster.id,
+        filingPeriodId: filingPeriod.id,
+        formName: taskFormName,
+        dueDate: data.dueDate,
+        status: data.status || 'PENDING',
+      },
+      include: {
+        client: true,
+        statutoryMaster: true,
+      },
+    });
+  }
 }

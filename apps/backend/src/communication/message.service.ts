@@ -130,4 +130,38 @@ export class MessageService {
     }
     return this.prisma.communicationTemplate.findMany({ where });
   }
+
+  async listNotifications(tenantId: string, userId: string) {
+    return this.prisma.notification.findMany({
+      where: { tenantId, userId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+  }
+
+  async markNotificationAsRead(tenantId: string, userId: string, notificationId: string) {
+    return this.prisma.notification.updateMany({
+      where: { id: notificationId, tenantId, userId },
+      data: { status: 'READ', readAt: new Date() },
+    });
+  }
+
+  async markAllNotificationsAsRead(tenantId: string, userId: string) {
+    return this.prisma.notification.updateMany({
+      where: { tenantId, userId, status: 'UNREAD' },
+      data: { status: 'READ', readAt: new Date() },
+    });
+  }
+
+  async createNotification(tenantId: string, userId: string, title: string, message: string) {
+    return this.prisma.notification.create({
+      data: {
+        tenantId,
+        userId,
+        title,
+        message,
+        status: 'UNREAD',
+      },
+    });
+  }
 }

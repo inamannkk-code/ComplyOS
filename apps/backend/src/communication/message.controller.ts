@@ -99,4 +99,41 @@ export class MessageController {
     const tenantId = this.getTenantId(tenantIdHeader);
     return this.messageService.listTemplates(tenantId, type);
   }
+
+  @Get('notifications')
+  @ApiOperation({ summary: 'Get in-app user notifications' })
+  @ApiHeader({ name: 'x-tenant-id', required: true })
+  @ApiHeader({ name: 'x-user-id', required: true })
+  async listNotifications(
+    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
+    @Headers('x-user-id') userIdHeader: string | undefined,
+  ) {
+    const tenantId = this.getTenantId(tenantIdHeader);
+    const userId = this.getUserId(userIdHeader);
+    return this.messageService.listNotifications(tenantId, userId);
+  }
+
+  @Post('notifications')
+  @ApiOperation({ summary: 'Dispatch in-app notification to user' })
+  @ApiHeader({ name: 'x-tenant-id', required: true })
+  async createNotification(
+    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
+    @Body() body: { userId: string; title: string; message: string },
+  ) {
+    const tenantId = this.getTenantId(tenantIdHeader);
+    return this.messageService.createNotification(tenantId, body.userId, body.title, body.message);
+  }
+
+  @Get('notifications/read-all')
+  @ApiOperation({ summary: 'Mark all user notifications as READ' })
+  @ApiHeader({ name: 'x-tenant-id', required: true })
+  @ApiHeader({ name: 'x-user-id', required: true })
+  async markAllRead(
+    @Headers('x-tenant-id') tenantIdHeader: string | undefined,
+    @Headers('x-user-id') userIdHeader: string | undefined,
+  ) {
+    const tenantId = this.getTenantId(tenantIdHeader);
+    const userId = this.getUserId(userIdHeader);
+    return this.messageService.markAllNotificationsAsRead(tenantId, userId);
+  }
 }

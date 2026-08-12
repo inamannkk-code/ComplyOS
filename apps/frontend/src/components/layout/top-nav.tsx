@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { secureFetch } from '../../config/api';
 
 interface TopNavProps {
   onMenuClick: () => void;
@@ -11,12 +12,32 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
   const router = useRouter();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
 
-  const notifications = [
-    { id: 1, text: 'GSTR-3B filings generated for Q2', time: '10m ago', unread: true },
-    { id: 2, text: 'Prisma DB migration finished successfully', time: '1h ago', unread: false },
-    { id: 3, text: 'Audit trail validation completed', time: '4h ago', unread: false },
-  ];
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const res = await secureFetch('/communication/notifications');
+        if (Array.isArray(res)) {
+          setNotifications(res);
+        }
+      } catch (e) {
+        console.warn('Could not load notifications: ', e);
+      }
+    };
+    fetchNotifications();
+  }, []);
+
+  const unreadCount = notifications.filter((n) => n.status === 'UNREAD').length;
+
+  const handleMarkAllRead = async () => {
+    try {
+      await secureFetch('/communication/notifications/read-all');
+      setNotifications(notifications.map((n) => ({ ...n, status: 'READ' })));
+    } catch (e) {
+      console.warn('Failed to mark all notifications as read', e);
+    }
+  };
 
   return (
     <header className="h-16 border-b border-slate-200 bg-white sticky top-0 z-30 flex items-center justify-between px-6">
@@ -64,37 +85,50 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
             className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-50 rounded-lg transition-colors relative"
           >
             🔔
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 px-1.5 py-0.2 bg-blue-600 text-white text-[9px] font-extrabold rounded-full">
+                {unreadCount}
+              </span>
+            )}
           </button>
 
           {/* Notifications Dropdown */}
           {showNotifications && (
             <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-200">
               <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">Notifications</span>
-                <span className="text-[10px] text-blue-600 font-semibold cursor-pointer hover:underline">
+                <span className="text-xs font-bold text-slate-800">
+                  Notifications ({unreadCount} unread)
+                </span>
+                <span
+                  onClick={handleMarkAllRead}
+                  className="text-[10px] text-blue-600 font-semibold cursor-pointer hover:underline"
+                >
                   Mark all as read
                 </span>
               </div>
               <div className="divide-y divide-slate-50 max-h-60 overflow-y-auto">
-                {notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className="p-3.5 hover:bg-slate-50/50 cursor-pointer flex gap-3 text-left"
-                  >
-                    <span className="text-sm mt-0.5">⚡</span>
-                    <div className="flex-grow">
-                      <p
-                        className={`text-xs ${n.unread ? 'font-bold text-slate-900' : 'text-slate-600'}`}
-                      >
-                        {n.text}
-                      </p>
-                      <span className="text-[10px] text-slate-400 font-semibold mt-0.5 block">
-                        {n.time}
-                      </span>
+                {notifications.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-400">No new notifications</div>
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      className="p-3.5 hover:bg-slate-50/50 cursor-pointer flex gap-3 text-left"
+                    >
+                      <span className="text-sm mt-0.5">⚡</span>
+                      <div className="flex-grow">
+                        <p
+                          className={`text-xs ${n.status === 'UNREAD' ? 'font-bold text-slate-900' : 'text-slate-600'}`}
+                        >
+                          {n.title}: {n.message}
+                        </p>
+                        <span className="text-[10px] text-slate-400 font-semibold mt-0.5 block">
+                          {new Date(n.createdAt).toLocaleTimeString()}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}
