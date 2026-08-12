@@ -22,6 +22,12 @@ describe('ClientController', () => {
           provide: ClientService,
           useValue: mockClientService,
         },
+        {
+          provide: require('../shared-kernel/prisma/prisma.service').PrismaService,
+          useValue: {
+            user: { findFirst: jest.fn() },
+          },
+        },
       ],
     }).compile();
 
