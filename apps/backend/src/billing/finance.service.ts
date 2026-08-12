@@ -111,4 +111,59 @@ export class FinanceService {
       collectionRate: Math.round(collectionRate * 100) / 100,
     };
   }
+
+  async recordPayment(
+    tenantId: string,
+    data: {
+      invoiceId: string;
+      amount: number;
+      paymentMethod: string;
+      transactionReference?: string;
+    },
+  ) {
+    const invoice = await this.prisma.invoice.findFirst({
+      where: { id: data.invoiceId, tenantId, deletedAt: null },
+    });
+
+    if (!invoice) {
+      throw new NotFoundException('Invoice not found');
+    }
+
+    // Check idempotency if transactionReference is provided
+    if (data.transactionReference) {
+      const existingPayment = await this.prisma.payment.findFirst({
+        where: { tenantId, transactionReference: data.transactionReference },
+      });
+      if (existingPayment) {
+        return existingPayment;
+      }
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.create({
+        data: {
+          tenantId,
+          invoiceId: data.invoiceId,
+          amount: data.amount,
+          paymentDate: new Date(),
+          paymentMethod: data.paymentMethod || 'BANK_TRANSFER',
+          transactionReference: data.transactionReference || `TXN-${Date.now()}`,
+        },
+      });
+
+      const currentBalance = Number(invoice.balanceDue);
+      const newBalance = Math.max(0, currentBalance - data.amount);
+      const newStatus = newBalance === 0 ? 'PAID' : invoice.status;
+
+      await tx.invoice.update({
+        where: { id: data.invoiceId },
+        data: {
+          balanceDue: newBalance,
+          status: newStatus,
+        },
+      });
+
+      return payment;
+    });
+  }
 }

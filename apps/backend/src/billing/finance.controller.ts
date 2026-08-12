@@ -37,4 +37,21 @@ export class FinanceController {
     const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
     return this.financeService.getProfitabilityMetrics(tenantId);
   }
+
+  @Post('payments')
+  @ApiOperation({ summary: 'Record payment receipt against an outstanding invoice' })
+  @ApiHeader({ name: 'x-tenant-id', required: false })
+  async recordPayment(
+    @Headers('x-tenant-id') tenantIdHeader: string,
+    @Body()
+    body: {
+      invoiceId: string;
+      amount: number;
+      paymentMethod: string;
+      transactionReference?: string;
+    },
+  ) {
+    const tenantId = tenantIdHeader || '1c5a4d52-0621-41f8-91b9-e083d807db0c';
+    return this.financeService.recordPayment(tenantId, body);
+  }
 }
