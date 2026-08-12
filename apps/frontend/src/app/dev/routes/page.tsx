@@ -10,13 +10,16 @@ export default function DevRoutesPage() {
   const routesList = [
     {
       category: 'Practice Management Workspace',
-      description: 'Core dashboard portals for scheduling and job task automation logs',
+      description:
+        'Core dashboard portals for client CRM, scheduling, and job task automation logs',
       routes: [
         { path: '/dashboard', name: 'Console Home', icon: '🏠', badge: 'Active' },
+        { path: '/dashboard/clients', name: 'Client CRM Directory', icon: '💼', badge: 'Active' },
+        { path: '/dashboard/tasks', name: 'Operations Tasks Desk', icon: '⚡', badge: 'Active' },
         {
           path: '/dashboard/jobs',
-          name: 'Jobs Queue / Task Automation',
-          icon: '⚡',
+          name: 'Workflows & Automation',
+          icon: '🔄',
           badge: 'Active',
         },
         { path: '/dashboard/billing', name: 'Billing Service Ledger', icon: '🧾', badge: 'Active' },

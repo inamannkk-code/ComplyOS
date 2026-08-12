@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, Table, Badge, Alert } from '../../../components/ui';
 import { secureFetch } from '../../../config/api';
 
-export default function HRDashboard() {
+function HRDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'dashboard';
 
@@ -108,7 +108,7 @@ export default function HRDashboard() {
               headers={['Employee', 'Email Address', 'Phone Number']}
               rows={employees.map((e) => [
                 <span key={e.id} className="font-bold text-slate-800">
-                  {e.firstName} {e.lastName}
+                  {e.firstName || e.name} {e.lastName || ''}
                 </span>,
                 <span key={e.id} className="font-semibold text-slate-500">
                   {e.email}
@@ -121,13 +121,18 @@ export default function HRDashboard() {
           )}
         </Card>
       )}
-
-      {['attendance', 'leave', 'recruitment', 'payroll'].includes(activeTab) && (
-        <Card className="p-8 text-center text-xs text-slate-400">
-          HR module parameter: &quot;{activeTab}&quot; is active. Seeding records loaded
-          successfully.
-        </Card>
-      )}
     </div>
+  );
+}
+
+export default function HRDashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-slate-400">Loading HR Dashboard...</div>
+      }
+    >
+      <HRDashboardContent />
+    </Suspense>
   );
 }

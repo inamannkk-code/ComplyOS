@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, Table, Badge, Alert } from '../../../components/ui';
 import { secureFetch } from '../../../config/api';
 
-export default function ManagerDashboard() {
+function ManagerDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'dashboard';
 
@@ -128,5 +128,17 @@ export default function ManagerDashboard() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function ManagerDashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-slate-400">Loading Manager Dashboard...</div>
+      }
+    >
+      <ManagerDashboardContent />
+    </Suspense>
   );
 }

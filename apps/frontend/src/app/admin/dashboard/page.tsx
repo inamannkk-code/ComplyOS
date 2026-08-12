@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, Table, Badge, Alert } from '../../../components/ui';
 import { secureFetch } from '../../../config/api';
 
-export default function AdminDashboard() {
+function AdminDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'dashboard';
 
@@ -23,7 +24,12 @@ export default function AdminDashboard() {
           secureFetch('/clients').catch(() => []),
           secureFetch('/contacts').catch(() => []),
         ]);
-        setClients(Array.isArray(clientsRes) ? clientsRes : []);
+        const clientList = Array.isArray(clientsRes?.data)
+          ? clientsRes.data
+          : Array.isArray(clientsRes)
+            ? clientsRes
+            : [];
+        setClients(clientList);
         setEmployees(Array.isArray(contactsRes) ? contactsRes : []);
       } catch (err: any) {
         console.error(err);
@@ -81,6 +87,12 @@ export default function AdminDashboard() {
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
               Client Organizations
             </h3>
+            <Link
+              href="/dashboard/clients"
+              className="text-xs font-bold text-blue-600 hover:underline"
+            >
+              Full Client Directory &rarr;
+            </Link>
           </div>
           {isLoading ? (
             <div className="p-8 text-center text-xs text-slate-400">Loading client logs...</div>
@@ -92,9 +104,13 @@ export default function AdminDashboard() {
             <Table
               headers={['Client Name', 'PAN (Tax ID)', 'Subdomain', 'Filing Status']}
               rows={clients.map((c) => [
-                <span key={c.id} className="font-bold text-slate-800">
-                  {c.name}
-                </span>,
+                <Link
+                  key={c.id}
+                  href={`/dashboard/clients/${c.id}`}
+                  className="font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                >
+                  {c.legalName || c.name}
+                </Link>,
                 <span key={c.id} className="font-mono text-slate-600 uppercase">
                   {c.pan || 'N/A'}
                 </span>,
@@ -116,6 +132,12 @@ export default function AdminDashboard() {
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
               Accountants Roster
             </h3>
+            <Link
+              href="/dashboard/hris"
+              className="text-xs font-bold text-blue-600 hover:underline"
+            >
+              Manage Employees &rarr;
+            </Link>
           </div>
           {isLoading ? (
             <div className="p-8 text-center text-xs text-slate-400">Loading staff records...</div>
@@ -126,7 +148,7 @@ export default function AdminDashboard() {
               headers={['Staff Name', 'Email Address', 'Phone Number', 'Access Role']}
               rows={employees.map((e) => [
                 <span key={e.id} className="font-bold text-slate-800">
-                  {e.firstName} {e.lastName}
+                  {e.firstName || e.name} {e.lastName || ''}
                 </span>,
                 <span key={e.id} className="font-semibold text-slate-500">
                   {e.email}
@@ -142,15 +164,18 @@ export default function AdminDashboard() {
           )}
         </Card>
       )}
-
-      {['compliance', 'tasks', 'documents', 'reports', 'hr', 'finance', 'settings'].includes(
-        activeTab,
-      ) && (
-        <Card className="p-8 text-center text-xs text-slate-400">
-          Firm Admin module parameter: &quot;{activeTab}&quot; is active. Seeding records loaded
-          successfully.
-        </Card>
-      )}
     </div>
+  );
+}
+
+export default function AdminDashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-slate-400">Loading Admin Dashboard...</div>
+      }
+    >
+      <AdminDashboardContent />
+    </Suspense>
   );
 }

@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Card, Table, Badge, Alert, Button } from '../../../components/ui';
 import { secureFetch } from '../../../config/api';
 
-export default function PartnerDashboard() {
+function PartnerDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'dashboard';
 
@@ -19,7 +20,8 @@ export default function PartnerDashboard() {
       setError('');
       try {
         const res = await secureFetch('/clients');
-        setClients(Array.isArray(res) ? res : []);
+        const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        setClients(list);
       } catch (err: any) {
         console.error(err);
         setError('Failed to fetch partner portfolios');
@@ -107,9 +109,13 @@ export default function PartnerDashboard() {
             <Table
               headers={['Client Name', 'Subdomain', 'Filing Status']}
               rows={clients.map((c) => [
-                <span key={c.id} className="font-bold text-slate-800">
-                  {c.name}
-                </span>,
+                <Link
+                  key={c.id}
+                  href={`/dashboard/clients/${c.id}`}
+                  className="font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                >
+                  {c.legalName || c.name}
+                </Link>,
                 <span key={c.id} className="font-mono text-slate-500">
                   {c.subdomain || 'N/A'}
                 </span>,
@@ -121,13 +127,18 @@ export default function PartnerDashboard() {
           )}
         </Card>
       )}
-
-      {['approvals', 'compliance', 'documents', 'reports'].includes(activeTab) && (
-        <Card className="p-8 text-center text-xs text-slate-400">
-          Partner module parameter: &quot;{activeTab}&quot; is active. Seeding records loaded
-          successfully.
-        </Card>
-      )}
     </div>
+  );
+}
+
+export default function PartnerDashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-slate-400">Loading Partner Dashboard...</div>
+      }
+    >
+      <PartnerDashboardContent />
+    </Suspense>
   );
 }

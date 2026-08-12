@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, Table, Badge, Alert } from '../../../components/ui';
 import { secureFetch } from '../../../config/api';
 
-export default function AccountsDashboard() {
+function AccountsDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'dashboard';
 
@@ -110,13 +110,18 @@ export default function AccountsDashboard() {
           )}
         </Card>
       )}
-
-      {['expenses', 'payments', 'payroll'].includes(activeTab) && (
-        <Card className="p-8 text-center text-xs text-slate-400">
-          Accounts module parameter: &quot;{activeTab}&quot; is active. Seeding records loaded
-          successfully.
-        </Card>
-      )}
     </div>
+  );
+}
+
+export default function AccountsDashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-slate-400">Loading Accounts Dashboard...</div>
+      }
+    >
+      <AccountsDashboardContent />
+    </Suspense>
   );
 }

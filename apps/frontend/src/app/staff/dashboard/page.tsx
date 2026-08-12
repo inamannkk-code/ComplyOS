@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Card, Table, Badge, Alert } from '../../../components/ui';
 import { secureFetch } from '../../../config/api';
 
-export default function StaffDashboard() {
+function StaffDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'dashboard';
 
@@ -19,7 +20,8 @@ export default function StaffDashboard() {
       setError('');
       try {
         const res = await secureFetch('/clients');
-        setClients(Array.isArray(res) ? res : []);
+        const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        setClients(list);
       } catch (err: any) {
         console.error(err);
         setError('Failed to fetch assigned client profiles');
@@ -107,9 +109,13 @@ export default function StaffDashboard() {
             <Table
               headers={['Client name', 'Subdomain', 'Status']}
               rows={clients.map((c) => [
-                <span key={c.id} className="font-bold text-slate-800">
-                  {c.name}
-                </span>,
+                <Link
+                  key={c.id}
+                  href={`/dashboard/clients/${c.id}`}
+                  className="font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                >
+                  {c.legalName || c.name}
+                </Link>,
                 <span key={c.id} className="font-mono text-slate-500">
                   {c.subdomain || 'N/A'}
                 </span>,
@@ -121,13 +127,18 @@ export default function StaffDashboard() {
           )}
         </Card>
       )}
-
-      {['tasks', 'attendance', 'leave', 'documents'].includes(activeTab) && (
-        <Card className="p-8 text-center text-xs text-slate-400">
-          Staff module parameter: &quot;{activeTab}&quot; is active. Seeding records loaded
-          successfully.
-        </Card>
-      )}
     </div>
+  );
+}
+
+export default function StaffDashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-slate-400">Loading Staff Dashboard...</div>
+      }
+    >
+      <StaffDashboardContent />
+    </Suspense>
   );
 }

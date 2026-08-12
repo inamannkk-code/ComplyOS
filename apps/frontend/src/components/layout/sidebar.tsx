@@ -37,18 +37,18 @@ const getMenuForRole = (role: string | null) => {
           title: 'Practice Management',
           items: [
             { name: 'Dashboard', path: '/admin/dashboard', icon: '🏠' },
-            { name: 'Clients', path: '/admin/dashboard?tab=clients', icon: '💼' },
-            { name: 'Employees', path: '/admin/dashboard?tab=employees', icon: '👥' },
+            { name: 'Clients', path: '/dashboard/clients', icon: '💼' },
+            { name: 'Employees', path: '/dashboard/hris', icon: '👥' },
           ],
         },
         {
           title: 'Operations',
           items: [
-            { name: 'Compliance', path: '/admin/dashboard?tab=compliance', icon: '📋' },
+            { name: 'Compliance', path: '/dashboard/compliance', icon: '📋' },
             { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
-            { name: 'Tasks', path: '/admin/dashboard?tab=tasks', icon: '⚡' },
+            { name: 'Tasks', path: '/dashboard/jobs', icon: '⚡' },
             { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
-            { name: 'Reports', path: '/admin/dashboard?tab=reports', icon: '📊' },
+            { name: 'Reports', path: '/dashboard/reports', icon: '📊' },
           ],
         },
         {
@@ -67,17 +67,17 @@ const getMenuForRole = (role: string | null) => {
           title: 'Partner Panel',
           items: [
             { name: 'Dashboard', path: '/partner/dashboard', icon: '🏠' },
-            { name: 'Clients', path: '/partner/dashboard?tab=clients', icon: '💼' },
-            { name: 'Approvals', path: '/partner/dashboard?tab=approvals', icon: '✅' },
+            { name: 'Clients', path: '/dashboard/clients', icon: '💼' },
+            { name: 'Approvals', path: '/dashboard/workflows', icon: '✅' },
           ],
         },
         {
           title: 'Information',
           items: [
-            { name: 'Compliance', path: '/partner/dashboard?tab=compliance', icon: '📋' },
+            { name: 'Compliance', path: '/dashboard/compliance', icon: '📋' },
             { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
             { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
-            { name: 'Reports', path: '/partner/dashboard?tab=reports', icon: '📊' },
+            { name: 'Reports', path: '/dashboard/reports', icon: '📊' },
           ],
         },
       ];
@@ -88,16 +88,16 @@ const getMenuForRole = (role: string | null) => {
           title: 'Management Portals',
           items: [
             { name: 'Dashboard', path: '/manager/dashboard', icon: '🏠' },
-            { name: 'My Team', path: '/manager/dashboard?tab=team', icon: '👥' },
+            { name: 'My Team', path: '/dashboard/hris', icon: '👥' },
             { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
-            { name: 'Tasks', path: '/manager/dashboard?tab=tasks', icon: '⚡' },
+            { name: 'Tasks', path: '/dashboard/jobs', icon: '⚡' },
           ],
         },
         {
           title: 'Performance & Reviews',
           items: [
-            { name: 'Reviews', path: '/manager/dashboard?tab=reviews', icon: '📝' },
-            { name: 'Performance', path: '/manager/dashboard?tab=performance', icon: '📊' },
+            { name: 'Reviews', path: '/dashboard/reports', icon: '📝' },
+            { name: 'Performance', path: '/dashboard/reports', icon: '📊' },
           ],
         },
       ];
@@ -108,16 +108,16 @@ const getMenuForRole = (role: string | null) => {
           title: 'Staff Portal',
           items: [
             { name: 'Dashboard', path: '/staff/dashboard', icon: '🏠' },
-            { name: 'My Tasks', path: '/staff/dashboard?tab=tasks', icon: '⚡' },
+            { name: 'My Tasks', path: '/dashboard/jobs', icon: '⚡' },
             { name: 'Filing Workflows', path: '/dashboard/workflows', icon: '🔄' },
-            { name: 'My Clients', path: '/staff/dashboard?tab=clients', icon: '💼' },
+            { name: 'My Clients', path: '/dashboard/clients', icon: '💼' },
           ],
         },
         {
           title: 'Timesheets & Files',
           items: [
             { name: 'Attendance', path: '/dashboard/hris', icon: '📅' },
-            { name: 'Leave', path: '/staff/dashboard?tab=leave', icon: '🚪' },
+            { name: 'Leave', path: '/dashboard/hris', icon: '🚪' },
             { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
           ],
         },
@@ -136,8 +136,8 @@ const getMenuForRole = (role: string | null) => {
           title: 'Tracking & Payouts',
           items: [
             { name: 'Attendance', path: '/dashboard/hris', icon: '📅' },
-            { name: 'Leave', path: '/hr/dashboard?tab=leave', icon: '🚪' },
-            { name: 'Recruitment', path: '/hr/dashboard?tab=recruitment', icon: '🤝' },
+            { name: 'Leave', path: '/dashboard/hris', icon: '🚪' },
+            { name: 'Recruitment', path: '/dashboard/hris', icon: '🤝' },
             { name: 'Payroll', path: '/dashboard/hris', icon: '🧾' },
           ],
         },
@@ -149,9 +149,9 @@ const getMenuForRole = (role: string | null) => {
           title: 'Finance & Ledger',
           items: [
             { name: 'Dashboard', path: '/accounts/dashboard', icon: '🏠' },
-            { name: 'Expenses', path: '/accounts/dashboard?tab=expenses', icon: '💸' },
-            { name: 'Invoices', path: '/accounts/dashboard?tab=invoices', icon: '🧾' },
-            { name: 'Payments', path: '/accounts/dashboard?tab=payments', icon: '💳' },
+            { name: 'Expenses', path: '/dashboard/finance', icon: '💸' },
+            { name: 'Invoices', path: '/dashboard/finance', icon: '🧾' },
+            { name: 'Payments', path: '/dashboard/finance', icon: '💳' },
             { name: 'Payroll', path: '/dashboard/hris', icon: '📊' },
           ],
         },
@@ -163,16 +163,16 @@ const getMenuForRole = (role: string | null) => {
           title: 'Client Console',
           items: [
             { name: 'Dashboard', path: '/client/dashboard', icon: '🏠' },
-            { name: 'My Compliance', path: '/client/dashboard?tab=compliance', icon: '📋' },
+            { name: 'My Compliance', path: '/dashboard/compliance', icon: '📋' },
             { name: 'Documents', path: '/dashboard/documents', icon: '📁' },
           ],
         },
         {
           title: 'Receipts & Help',
           items: [
-            { name: 'Invoices', path: '/client/dashboard?tab=invoices', icon: '🧾' },
-            { name: 'Payments', path: '/client/dashboard?tab=payments', icon: '💳' },
-            { name: 'Support', path: '/client/dashboard?tab=support', icon: '💬' },
+            { name: 'Invoices', path: '/dashboard/finance', icon: '🧾' },
+            { name: 'Payments', path: '/dashboard/finance', icon: '💳' },
+            { name: 'Support', path: '/dashboard/communication', icon: '💬' },
           ],
         },
       ];
