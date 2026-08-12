@@ -153,9 +153,37 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             </div>
           </div>
 
-          <Button variant="secondary" onClick={() => setIsEditModalOpen(true)}>
-            ✏️ Edit Client Profile
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Link href={`/dashboard/tasks/new?clientId=${clientId}`}>
+              <Button size="sm">+ Create Task</Button>
+            </Link>
+            <Link href={`/dashboard/clients/${clientId}/edit`}>
+              <Button size="sm" variant="secondary">
+                ✏️ Edit Profile
+              </Button>
+            </Link>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={async () => {
+                if (
+                  window.confirm(
+                    `Are you sure you want to archive/delete client "${client.legalName || client.name}"?`,
+                  )
+                ) {
+                  try {
+                    await secureFetch(`/clients/${clientId}`, { method: 'DELETE' });
+                    setSuccess('Client account archived successfully.');
+                    setTimeout(() => (window.location.href = '/dashboard/clients'), 1000);
+                  } catch (err: any) {
+                    setError(err.message || 'Failed to archive client');
+                  }
+                }
+              }}
+            >
+              Archive
+            </Button>
+          </div>
         </div>
 
         {/* Tab Navigation */}

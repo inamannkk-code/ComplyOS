@@ -39,25 +39,34 @@ export default function DashboardPage() {
       setLayout(fetchedLayout);
 
       // 2. Fetch real counts for KPIs
-      const [clients, complianceRes, workflows, reports] = await Promise.all([
-        secureFetch('/clients').catch(() => []),
-        secureFetch('/compliance/events?status=PENDING').catch(() => ({ items: [], total: 0 })),
+      const [clientsRes, tasksRes, complianceRes, workflows] = await Promise.all([
+        secureFetch('/clients').catch(() => ({ data: [] })),
+        secureFetch('/tasks').catch(() => ({ data: [] })),
+        secureFetch('/compliance/calendar').catch(() => []),
         secureFetch('/workflows').catch(() => []),
-        secureFetch('/reporting/reports').catch(() => []),
       ]);
 
+      const clientList = Array.isArray(clientsRes?.data)
+        ? clientsRes.data
+        : Array.isArray(clientsRes)
+          ? clientsRes
+          : [];
+      const taskList = Array.isArray(tasksRes?.data)
+        ? tasksRes.data
+        : Array.isArray(tasksRes)
+          ? tasksRes
+          : [];
+
       setStats({
-        activeClients: Array.isArray(clients) ? clients.length : 0,
-        pendingFilings:
-          complianceRes.total !== undefined
-            ? complianceRes.total
-            : Array.isArray(complianceRes.items)
-              ? complianceRes.items.length
-              : 0,
-        activeWorkflows: Array.isArray(workflows)
-          ? workflows.filter((w: any) => w.status === 'ACTIVE').length
+        activeClients:
+          clientList.filter((c: any) => c.isActive !== false).length || clientList.length,
+        pendingFilings: Array.isArray(complianceRes)
+          ? complianceRes.filter((c: any) => c.status !== 'FILED').length
           : 0,
-        customReports: Array.isArray(reports) ? reports.length : 0,
+        activeWorkflows:
+          taskList.filter((t: any) => t.status !== 'COMPLETED').length ||
+          (Array.isArray(workflows) ? workflows.length : 0),
+        customReports: taskList.filter((t: any) => t.status === 'COMPLETED').length,
       });
     } catch (err: any) {
       console.error(err);

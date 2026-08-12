@@ -217,7 +217,12 @@ function TasksContent() {
             ]}
             rows={tasks.map((t) => [
               <div key={t.id} className="flex flex-col text-left">
-                <span className="font-bold text-slate-900 text-sm">{t.title || t.name}</span>
+                <Link
+                  href={`/dashboard/tasks/${t.id}`}
+                  className="font-bold text-slate-900 hover:text-blue-600 transition-colors text-sm"
+                >
+                  {t.title || t.name}
+                </Link>
                 {t.description && (
                   <span className="text-[11px] text-slate-500 font-medium truncate max-w-xs">
                     {t.description}
