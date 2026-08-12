@@ -10,6 +10,20 @@ async function bootstrap() {
     logger,
   });
 
+  // Enable Shutdown Hooks for graceful SIGTERM handling
+  app.enableShutdownHooks();
+
+  // Production Environment Safeguards
+  if (process.env.NODE_ENV === 'production') {
+    const defaultSecret = 'super-secret-access-key-rotate-in-production-use-256-bit';
+    if (process.env.JWT_ACCESS_SECRET === defaultSecret) {
+      logger.warn(
+        'WARNING: Default JWT_ACCESS_SECRET detected in production! Ensure secrets are rotated before live traffic.',
+        'SecurityValidation',
+      );
+    }
+  }
+
   // Global Prefix
   app.setGlobalPrefix('api/v1');
 
@@ -23,8 +37,14 @@ async function bootstrap() {
   );
 
   // CORS Configurations
+  const allowedOrigins = process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',')
+    : process.env.NODE_ENV === 'production'
+      ? ['https://app.complyos.com']
+      : '*';
+
   app.enableCors({
-    origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : '*',
+    origin: allowedOrigins,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
     allowedHeaders:

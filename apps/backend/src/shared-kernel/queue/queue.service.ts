@@ -26,7 +26,17 @@ export class QueueService implements OnModuleDestroy {
 
   async addJob<T = any>(queueName: string, jobName: string, data: T, opts?: any): Promise<void> {
     const queue = this.getQueue(queueName);
-    await queue.add(jobName, data, opts);
+    const defaultOpts = {
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 5000,
+      },
+      removeOnComplete: 100,
+      removeOnFail: 500,
+      ...opts,
+    };
+    await queue.add(jobName, data, defaultOpts);
   }
 
   async onModuleDestroy() {
