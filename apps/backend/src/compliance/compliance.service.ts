@@ -40,7 +40,7 @@ export class ComplianceService {
     }
 
     // Execute state transition update and audit logging safely in a transaction
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx: any) => {
       const updatedTask = await tx.complianceTask.update({
         where: { id: taskId },
         data: {
@@ -257,7 +257,7 @@ export class ComplianceService {
     const updatedTasks = [];
 
     // Process updates in transaction
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: any) => {
       for (const id of taskIds) {
         const task = await tx.complianceTask.findFirst({
           where: { id, tenantId },

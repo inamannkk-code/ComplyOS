@@ -41,7 +41,7 @@ export class AuditLogMiddleware implements NestMiddleware {
             payloadSnapshot: snapshot,
           },
         })
-        .catch((err) => {
+        .catch((err: any) => {
           console.error('Asynchronous system audit log persistence error:', err);
         });
     }

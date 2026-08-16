@@ -76,7 +76,7 @@ export class FinanceService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return list.map((inv) => ({
+    return list.map((inv: any) => ({
       ...inv,
       attribution: 'Product of Craact Technologies (OPC) Private Limited',
       systemPlatform: 'ComplyOS | Compliance. Simplified.',
@@ -93,14 +93,14 @@ export class FinanceService {
     });
 
     const totalBilled = invoices
-      .filter((i) => i.status !== 'CANCELLED')
-      .reduce((sum, i) => sum + Number(i.total), 0);
+      .filter((i: any) => i.status !== 'CANCELLED')
+      .reduce((sum: number, i: any) => sum + Number(i.total), 0);
 
-    const totalCollected = payments.reduce((sum, p) => sum + Number(p.amount), 0);
+    const totalCollected = payments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
 
     const totalOutstanding = invoices
-      .filter((i) => i.status === 'ISSUED' || i.status === 'OVERDUE')
-      .reduce((sum, i) => sum + Number(i.balanceDue), 0);
+      .filter((i: any) => i.status === 'ISSUED' || i.status === 'OVERDUE')
+      .reduce((sum: number, i: any) => sum + Number(i.balanceDue), 0);
 
     const collectionRate = totalBilled > 0 ? (totalCollected / totalBilled) * 100 : 0;
 
@@ -139,7 +139,7 @@ export class FinanceService {
       }
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx: any) => {
       const payment = await tx.payment.create({
         data: {
           tenantId,

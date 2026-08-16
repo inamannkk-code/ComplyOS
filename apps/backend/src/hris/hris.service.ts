@@ -79,7 +79,7 @@ export class HrisService {
     const updatedLogs = [];
 
     // Process all marking entries inside a secure transaction
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: any) => {
       for (const empId of dto.employeeIds) {
         // Confirm employee belongs to tenant
         const emp = await tx.employee.findFirst({
@@ -188,8 +188,8 @@ export class HrisService {
         },
       });
 
-      const absentCount = attendances.filter((a) => a.status === 'ABSENT').length;
-      const halfDayCount = attendances.filter((a) => a.status === 'HALF_DAY').length;
+      const absentCount = attendances.filter((a: any) => a.status === 'ABSENT').length;
+      const halfDayCount = attendances.filter((a: any) => a.status === 'HALF_DAY').length;
 
       // Penalty logic: 1 day absent = 1/30 deduction, 1 half day = 0.5/30 deduction
       const dailyRate = baseMonthlyRate / 30;

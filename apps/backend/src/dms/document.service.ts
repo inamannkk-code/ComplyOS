@@ -258,7 +258,7 @@ export class DocumentService {
       this.prisma.document.count({ where }),
     ]);
 
-    const formatted = items.map((doc) => ({
+    const formatted = items.map((doc: any) => ({
       ...doc,
       fileSizeBytes: Number(doc.fileSizeBytes),
     }));
@@ -296,7 +296,7 @@ export class DocumentService {
     return {
       ...doc,
       fileSizeBytes: Number(doc.fileSizeBytes),
-      versions: doc.versions.map((ver) => ({
+      versions: doc.versions.map((ver: any) => ({
         ...ver,
         fileSizeBytes: Number(ver.fileSizeBytes),
       })),

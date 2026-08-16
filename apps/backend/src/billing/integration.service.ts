@@ -15,7 +15,7 @@ export class IntegrationService {
     const results = [];
 
     for (const name of serviceNames) {
-      let config = list.find((c) => c.serviceName === name);
+      let config = list.find((c: any) => c.serviceName === name);
       if (!config) {
         config = await this.prisma.integrationConfig.create({
           data: {
@@ -57,7 +57,7 @@ export class IntegrationService {
     });
 
     // Format vouchers mapped to standard Tally sales voucher structures
-    return invoices.map((inv) => ({
+    return invoices.map((inv: any) => ({
       VOUCHER: {
         SYSTEM_ATTRIBUTION: 'Product of Craact Technologies (OPC) Private Limited',
         SOFTWARE: 'ComplyOS - Compliance. Simplified.',
@@ -116,7 +116,7 @@ export class IntegrationService {
       return { success: true, reason: 'Already settled' };
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: any) => {
       // Mark Invoice PAID
       await tx.invoice.update({
         where: { id: inv.id },

@@ -18,6 +18,8 @@ export class HealthController {
   @Get('readiness')
   @HealthCheck()
   readiness() {
-    return this.health.check([() => this.prismaIndicator.pingCheck('database', this.prisma)]);
+    return this.health.check([
+      () => this.prismaIndicator.pingCheck('database', this.prisma as any),
+    ]);
   }
 }

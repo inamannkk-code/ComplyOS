@@ -86,7 +86,7 @@ export class ComplianceWorker implements OnModuleInit, OnModuleDestroy {
         `Flipping task ${task.id} (${task.formName}) status to DELAYED due to approaching SLA deadline`,
       );
 
-      await this.prisma.$transaction(async (tx) => {
+      await this.prisma.$transaction(async (tx: any) => {
         await tx.complianceTask.update({
           where: { id: task.id },
           data: { status: 'DELAYED' },

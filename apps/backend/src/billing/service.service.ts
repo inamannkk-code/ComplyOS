@@ -72,7 +72,7 @@ export class BillingServiceService {
       this.prisma.billingService.count({ where }),
     ]);
 
-    const formatted = items.map((item) => ({
+    const formatted = items.map((item: any) => ({
       ...item,
       defaultPrice: Number(item.defaultPrice),
       taxRatePct: Number(item.taxRatePct),
