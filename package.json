@@ -26,5 +26,5 @@
     "turbo": "^2.0.4",
     "typescript": "^5.4.5"
   },
-  "packageManager": "pnpm@9.1.4+sha512.9df9cf27252915ad4b239eb2ad795b4b2488e09f5fa44b3605e55e347493724c9c693a1cf557e4cbe0640d6c05dbb610c1448b4e4745db7d294ef64a85fa0f4e"
+  "packageManager": "pnpm@9.1.4"
 }
