@@ -1,6 +1,6 @@
 import React from 'react';
 import Providers from './providers';
-import '../styles/globals.css';
+import './globals.css';
 
 import { Metadata } from 'next';
 import { BRANDING } from '../config/branding';
