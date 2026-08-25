@@ -121,13 +121,55 @@ export async function secureFetch(endpoint: string, options: RequestInit = {}) {
 
     // 2. Clients Module Fallback
     if (cleanEndpoint.startsWith('/clients') || cleanEndpoint.startsWith('/client')) {
+      let bodyData: any = {};
+      if (options.body) {
+        try {
+          bodyData = JSON.parse(options.body as string);
+        } catch {}
+      }
+
       if (options.method === 'POST' || options.method === 'PUT' || options.method === 'PATCH') {
         return {
           id: 'cl-mock-new',
-          legalName: 'Acme Corporation India Pvt Ltd',
+          legalName: bodyData.legalName || 'Acme Corporation India Pvt Ltd',
+          tradeName: bodyData.tradeName || 'Acme India',
+          businessType: bodyData.businessType || 'PRIVATE_LIMITED',
+          pan: bodyData.pan || 'AACCA1234A',
+          gstin: bodyData.gstin || '27AACCA1234A1Z1',
+          cin: bodyData.cin || 'U72200MH2026PTC123456',
+          tan: bodyData.tan || 'MUMA12345B',
+          billingAddress: bodyData.billingAddress || '404 Raheja Chambers, Nariman Point, Mumbai',
+          stateCode: bodyData.stateCode || '27',
+          isActive: true,
+          createdAt: new Date().toISOString(),
           status: 'SUCCESS',
         };
       }
+
+      const parts = cleanEndpoint.split('/').filter(Boolean);
+      if (parts.length > 1 && parts[0] === 'clients') {
+        const id = parts[1];
+        return {
+          id,
+          legalName: 'Acme Corporation India Pvt Ltd',
+          tradeName: 'Acme India',
+          businessType: 'PRIVATE_LIMITED',
+          pan: 'AACCA1234A',
+          gstin: '27AACCA1234A1Z1',
+          cin: 'U72200MH2026PTC123456',
+          tan: 'MUMA12345B',
+          billingAddress: '404 Raheja Chambers, Nariman Point, Mumbai',
+          stateCode: '27',
+          isActive: true,
+          createdAt: new Date().toISOString(),
+          tasks: [],
+          complianceTasks: [],
+          documents: [],
+          invoices: [],
+          contacts: [],
+        };
+      }
+
       return [
         {
           id: 'c1',
