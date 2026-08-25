@@ -6,6 +6,7 @@ import { Metadata } from 'next';
 import { BRANDING } from '../config/branding';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   title: BRANDING.seo.title,
   description: BRANDING.seo.description,
   authors: [{ name: BRANDING.company.name }],
