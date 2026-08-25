@@ -52,7 +52,11 @@ export async function secureFetch(endpoint: string, options: RequestInit = {}) {
 
     return await response.json();
   } catch (err: any) {
-    const cleanEndpoint = endpoint.split('?')[0].toLowerCase();
+    const cleanEndpoint = endpoint
+      .replace(/^https?:\/\/[^\/]+/, '')
+      .replace(/^\/api\/v1/, '')
+      .split('?')[0]
+      .toLowerCase();
 
     // 1. Auth Fallback
     if (cleanEndpoint === '/auth/login' && options.body) {
